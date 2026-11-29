@@ -18,7 +18,7 @@ import (
 //go:embed web/index.html
 var webFS embed.FS
 
-const version = "1.1.1"
+const version = "1.2.0"
 
 var (
 	httpPort int = 51780
@@ -145,14 +145,20 @@ func startServer(notify string) {
 			logf("HTTP 服务异常退出: %v", err)
 		}
 	}()
-	logf("HTTP 服务已启动，端口 %d，等待手机控制...", httpPort)
+	logf("HTTP 服务已启动，监听 0.0.0.0:%d（所有网卡），等待手机控制...", httpPort)
 
 	switch notify {
 	case "install":
 		showMessage("LanLock 安装完成", "已自动完成：\n"+
-			"• 放行防火墙（仅局域网）\n"+
+			"• 放行防火墙（端口 + 程序双重放行，仅局域网）\n"+
+			"• 公用网络改为专用网络\n"+
 			"• 设置开机自动启动\n\n"+
 			"手机访问地址：\n"+accessURLs()+"\n\n"+
+			"手机打不开？按顺序检查：\n"+
+			"1. 手机和电脑连的是同一个 Wi-Fi（不是访客网络）\n"+
+			"2. 路由器关闭了「AP 隔离 / 无线隔离」\n"+
+			"3. 暂时退出 360、火绒、电脑管家等安全软件\n"+
+			"4. 手机浏览器直接打开上面的地址测试\n\n"+
 			"服务已在后台运行，之后每次登录 Windows 都会自动启动。\n"+
 			"卸载请运行 卸载.bat，或执行：LanLock.exe --uninstall")
 	case "ready":
@@ -252,6 +258,48 @@ func localIPs() []string {
 	return out
 }
 
+// same24 判断两个 IPv4 是否在同一个 /24 网段
+func same24(a, b string) bool {
+	as := strings.Split(a, ".")
+	bs := strings.Split(b, ".")
+	if len(as) != 4 || len(bs) != 4 {
+		return false
+	}
+	return as[0] == bs[0] && as[1] == bs[1] && as[2] == bs[2]
+}
+
+// orderIPs 把与请求方同网段的地址排在前面，避免手机拿到虚拟网卡（VMware、WSL、VPN）的 IP
+func orderIPs(remote net.IP) []string {
+	ips := localIPs()
+	r4 := remote.To4()
+	if r4 == nil || len(ips) < 2 {
+		return ips
+	}
+	rip := r4.String()
+	out := make([]string, 0, len(ips))
+	seen := map[string]bool{}
+	for _, ip := range ips {
+		if same24(ip, rip) {
+			out = append(out, ip)
+			seen[ip] = true
+		}
+	}
+	for _, ip := range ips {
+		if !seen[ip] {
+			out = append(out, ip)
+		}
+	}
+	return out
+}
+
+func remoteIP(r *http.Request) net.IP {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	return net.ParseIP(strings.Trim(host, "[]"))
+}
+
 func hostname() string {
 	h, err := os.Hostname()
 	if err != nil || h == "" {
@@ -273,13 +321,19 @@ func writeJSON(w http.ResponseWriter, v interface{}) {
 }
 
 func infoHandler(w http.ResponseWriter, r *http.Request) {
+	ips := orderIPs(remoteIP(r))
+	httpAddr := ""
+	if len(ips) > 0 {
+		httpAddr = fmt.Sprintf("http://%s:%d", ips[0], httpPort)
+	}
 	writeJSON(w, map[string]interface{}{
 		"type":     "lanlock",
 		"ver":      version,
 		"name":     hostname(),
 		"host":     hostname(),
-		"http":     fmt.Sprintf("http://0.0.0.0:%d", httpPort),
-		"ips":      localIPs(),
+		"http":     httpAddr,
+		"port":     httpPort,
+		"ips":      ips,
 		"lastLock": lastLock,
 		"os":       "Windows",
 	})
@@ -334,7 +388,7 @@ func startUDP() {
 		if !strings.Contains(strings.ToUpper(string(buf[:n])), "LANLOCK_DISCOVER") {
 			continue
 		}
-		ips := localIPs()
+		ips := orderIPs(remote.IP)
 		httpAddr := ""
 		if len(ips) > 0 {
 			httpAddr = fmt.Sprintf("http://%s:%d", ips[0], httpPort)

@@ -100,11 +100,11 @@
 
   <div class="panel">
     <div class="row">
-      <input id="subnet" type="text" inputmode="decimal" placeholder="网段，如 192.168.1" autocomplete="off">
+      <input id="subnet" type="text" inputmode="decimal" placeholder="网段，如 192.168.1（多个用逗号隔开）" autocomplete="off">
       <button id="scanBtn" class="btn-primary">扫描</button>
     </div>
     <div class="progress-wrap" id="progressWrap"><div class="progress" id="progress"></div></div>
-    <div class="hint">打开本页后会自动扫描。若电脑连的是别的网段，可手动修改网段后重新扫描，也可以直接按 IP 添加。</div>
+    <div class="hint">打开本页会自动识别电脑所在网段并扫描（最多 3 个网段，用逗号隔开）。手机需要和电脑连同一个 Wi-Fi，且路由器未开启「AP 隔离」。</div>
     <div class="row" style="margin-top:12px">
       <input id="manualIp" type="text" inputmode="decimal" placeholder="手动输入电脑 IP，如 192.168.1.23" autocomplete="off">
       <button id="addBtn" class="btn-primary">添加</button>
@@ -136,12 +136,39 @@ const $ = id => document.getElementById(id);
 const subnetInput = $('subnet'), manualInput = $('manualIp'), list = $('list');
 const scanBtn = $('scanBtn'), addBtn = $('addBtn');
 
-function detectSubnet() {
-  const h = location.hostname;
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return h.split('.').slice(0, 3).join('.');
-  return '';
+function usablePrefix(p) {
+  if (!/^\d{1,3}(\.\d{1,3}){2}$/.test(p)) return false;
+  if (p.split('.').some(n => +n > 255)) return false;
+  if (p.startsWith('127.') || p.startsWith('0.') || p.startsWith('169.254')) return false;
+  return true;
 }
-subnetInput.value = detectSubnet() || '192.168.1';
+
+function parsePrefixes(raw) {
+  const list = String(raw || '').split(/[\s,，;；]+/).map(s => s.trim()).filter(Boolean);
+  return [...new Set(list.filter(usablePrefix))].slice(0, 3);
+}
+
+// 同源请求 /api/info 拿到电脑自己的网卡地址，这样即使通过 localhost 打开也能识别正确网段
+async function detectPrefixes() {
+  const set = new Set();
+  const h = location.hostname;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h) && !h.startsWith('127.')) {
+    set.add(h.split('.').slice(0, 3).join('.'));
+  }
+  try {
+    const res = await fetch('/api/info', { cache: 'no-store' });
+    if (res.ok) {
+      const d = await res.json();
+      (d.ips || []).forEach(ip => {
+        if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip) && !ip.startsWith('169.254.')) {
+          const p = ip.split('.').slice(0, 3).join('.');
+          if (usablePrefix(p)) set.add(p);
+        }
+      });
+    }
+  } catch (e) {}
+  return [...set].slice(0, 3);
+}
 
 function save() { localStorage.setItem(STORE_KEY, JSON.stringify(devices)); }
 
@@ -196,8 +223,8 @@ async function probe(ip) {
 
 async function scan() {
   if (scanning) return;
-  const prefix = subnetInput.value.trim();
-  if (!/^\d{1,3}(\.\d{1,3}){2}$/.test(prefix) || prefix.split('.').some(n => +n > 255)) {
+  const prefixes = parsePrefixes(subnetInput.value);
+  if (!prefixes.length) {
     toast('网段格式不正确，例如 192.168.1');
     return;
   }
@@ -208,10 +235,10 @@ async function scan() {
   $('progress').style.width = '0%';
 
   const ips = [];
-  for (let i = 1; i <= 254; i++) ips.push(prefix + '.' + i);
+  prefixes.forEach(p => { for (let i = 1; i <= 254; i++) ips.push(p + '.' + i); });
   let done = 0, found = 0;
   let cursor = 0;
-  const CONCURRENCY = 40;
+  const CONCURRENCY = 48;
 
   async function worker() {
     while (cursor < ips.length) {
@@ -228,7 +255,9 @@ async function scan() {
   scanBtn.disabled = false;
   scanBtn.textContent = '扫描';
   setTimeout(() => { $('progressWrap').style.display = 'none'; }, 600);
-  toast(found ? '扫描完成，发现 ' + found + ' 台电脑' : '扫描完成，未发现电脑，请检查网段或防火墙');
+  toast(found
+    ? '扫描完成：检查 ' + ips.length + ' 个地址，发现 ' + found + ' 台电脑'
+    : '扫描完成：检查 ' + ips.length + ' 个地址，全部无响应。请确认电脑端服务在运行、手机与电脑同一 Wi-Fi、电脑防火墙已放行');
   render();
 }
 
@@ -273,7 +302,16 @@ scanBtn.addEventListener('click', scan);
 addBtn.addEventListener('click', addManual);
 manualInput.addEventListener('keydown', e => { if (e.key === 'Enter') addManual(); });
 render();
-scan();
+
+(async function boot() {
+  const prefixes = await detectPrefixes();
+  if (prefixes.length) {
+    subnetInput.value = prefixes.join(',');
+    scan();
+  } else {
+    toast('未能自动识别网段，请手动填写，例如 192.168.1');
+  }
+})();
 </script>
 </body>
 </html>

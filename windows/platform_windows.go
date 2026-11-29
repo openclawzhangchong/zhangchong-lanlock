@@ -91,6 +91,10 @@ func runHidden(name string, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
+func powershell(script string) (string, error) {
+	return runHidden("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
+}
+
 var firewallRules = []struct {
 	name  string
 	proto string
@@ -105,12 +109,59 @@ var legacyRuleNames = []string{
 	"LanLock Control TCP 51780",
 	"LanLock-TCP-51780",
 	"LanLock-UDP-51777",
+	"LanLock-App-TCP",
+	"LanLock-App-UDP",
+}
+
+func ruleMissing(out string) bool {
+	s := strings.ToLower(out)
+	return strings.Contains(s, "no rules match") ||
+		strings.Contains(out, "没有与指定条件相匹配的规则") ||
+		strings.Contains(out, "没有规则匹配")
+}
+
+// ensurePrivateProfile 把当前活动网络的类别从「公用」改为「专用」。
+// Windows 在「公用」网络下默认阻止所有入站连接，即使添加了放行规则也会被拦截。
+func ensurePrivateProfile() {
+	script := `$changed = @()
+Get-NetConnectionProfile | Where-Object { $_.NetworkCategory -eq 'Public' } | ForEach-Object {
+  try { Set-NetConnectionProfile -InterfaceIndex $_.InterfaceIndex -NetworkCategory Private -ErrorAction Stop; $changed += $_.Name } catch {}
+}
+if ($changed.Count -gt 0) { 'CHANGED:' + ($changed -join ',') } else { 'OK' }`
+	out, err := powershell(script)
+	if err != nil {
+		logf("网络类型检查失败（可忽略）: %v", err)
+		return
+	}
+	if strings.HasPrefix(out, "CHANGED:") {
+		logf("已将公用网络改为专用网络: %s", strings.TrimPrefix(out, "CHANGED:"))
+	} else {
+		logf("网络类型检查完成: %s", out)
+	}
+}
+
+// removeBlockRules 删除此前用户在 Windows 弹窗中点「取消」时系统自动生成的阻止规则。
+func removeBlockRules(exe string) {
+	escaped := strings.ReplaceAll(exe, "'", "''")
+	script := fmt.Sprintf(`Get-NetFirewallApplicationFilter | Where-Object { $_.Program -eq '%s' } |
+  Get-NetFirewallRule | Where-Object { $_.Action -eq 'Block' -and $_.Direction -eq 'Inbound' } |
+  Remove-NetFirewallRule -ErrorAction SilentlyContinue
+'DONE'`, escaped)
+	if out, err := powershell(script); err != nil {
+		logf("清理阻止规则失败（可忽略）: %v %s", err, out)
+	}
 }
 
 func configureFirewall() error {
+	exe, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("无法获取程序路径：%v", err)
+	}
+
 	for _, n := range legacyRuleNames {
 		_, _ = runHidden("netsh", "advfirewall", "firewall", "delete", "rule", "name="+n)
 	}
+
 	for _, r := range firewallRules {
 		out, err := runHidden("netsh", "advfirewall", "firewall", "add", "rule",
 			"name="+r.name,
@@ -124,6 +175,34 @@ func configureFirewall() error {
 		)
 		if err != nil {
 			return fmt.Errorf("%s 端口放行失败：%v\n%s", r.proto, err, out)
+		}
+	}
+
+	// 再按「程序」放行一遍：端口规则被安全软件改写时，程序规则通常仍然有效。
+	for _, r := range firewallRules {
+		name := "LanLock-App-" + r.proto
+		if _, err := runHidden("netsh", "advfirewall", "firewall", "add", "rule",
+			"name="+name,
+			"dir=in",
+			"action=allow",
+			"program="+exe,
+			"protocol="+r.proto,
+			"localport="+r.port,
+			"remoteip=localsubnet",
+			"profile=any",
+			"enable=yes",
+		); err != nil {
+			logf("程序级防火墙规则 %s 添加失败（不影响端口规则）", name)
+		}
+	}
+
+	removeBlockRules(exe)
+	ensurePrivateProfile()
+
+	for _, r := range firewallRules {
+		out, err := runHidden("netsh", "advfirewall", "firewall", "show", "rule", "name="+r.name)
+		if err != nil || ruleMissing(out) {
+			return fmt.Errorf("防火墙规则 %s 未能生效，可能被安全软件拦截。\n\n请暂时退出 360、火绒、腾讯电脑管家等安全软件后重试。", r.name)
 		}
 	}
 	return nil

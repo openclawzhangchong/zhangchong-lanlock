@@ -331,7 +331,7 @@
             下载安卓客户端
           </a>
         </div>
-        <div class="meta-line">最新版 <b>v1.1.1</b> · 服务端 2.1 MB · 客户端 23 KB · <a href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases" target="_blank" rel="noopener" style="color:#8fb8ff">全部版本</a></div>
+        <div class="meta-line">最新版 <b>v1.2.0</b> · 服务端 2.1 MB · 客户端 23 KB · <a href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases" target="_blank" rel="noopener" style="color:#8fb8ff">全部版本</a></div>
       </div>
 
       <div class="hero-visual">
@@ -444,7 +444,7 @@
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.2 4.5v7H3v-6Zm0 13.9 7.2 1v-6.9H3v5.9Zm8.4 1.2L21.5 22V12.6h-10.1v7.9Zm0-15.2v7h10.1V2L11.4 3.4Z"/></svg>
               Windows 服务端
             </div>
-            <span class="ver">v1.1.1</span>
+            <span class="ver">v1.2.0</span>
           </div>
           <div class="dl-file">LanLock-Windows-x64.zip</div>
           <div class="dl-spec">Windows 10 / 11 · 64 位 · 2.1 MB · 解压后单个 exe</div>
@@ -520,7 +520,8 @@
       <div class="reveal">
         <details>
           <summary>手机扫描不到电脑怎么办？</summary>
-          <p>先确认手机和电脑在同一网段（例如都是 192.168.1.x）。安装时防火墙规则应已自动添加；如果手动改过网络，可重新双击一次 LanLock.exe。还要关闭路由器的「AP 隔离 / 访客网络隔离」。仍不行时，在 APP 里手动输入电脑 IP 添加。</p>
+          <p><b>列表里只会出现已经运行 LanLock 的电脑</b>——要锁哪台，那台就得装服务端，没装的电脑不会出现在列表里。</p>
+          <p>装了却扫不到，按顺序查：① 手机和电脑是否连同一个 Wi-Fi（不是访客网络）；② 路由器是否开启「AP 隔离 / 无线隔离」；③ 电脑网络类型是否为「公用」（v1.2.0 会自动改为专用）；④ 是否被 360 / 火绒 / 电脑管家拦截。v1.2.0 起网页和 APP 会自动识别并扫描最多 3 个网段，扫描结束会显示「检查了多少个地址、发现多少台」，便于判断是网段问题还是被防火墙挡住。</p>
         </details>
         <details>
           <summary>需要联网或注册账号吗？</summary>

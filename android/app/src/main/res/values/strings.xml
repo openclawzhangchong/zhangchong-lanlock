@@ -16,4 +16,5 @@
     <string name="not_found">没有找到该电脑，请检查 IP 和防火墙</string>
     <string name="bad_ip">请输入正确的 IP 地址</string>
     <string name="done">扫描完成，发现 %1$d 台电脑</string>
+    <string name="done_none">未发现电脑\n请确认：电脑端已运行 LanLock、手机与电脑连同一 Wi-Fi、路由器未开启 AP 隔离</string>
 </resources>

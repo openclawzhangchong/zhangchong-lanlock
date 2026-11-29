@@ -23,6 +23,7 @@ import java.io.InputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.HttpURLConnection;
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.URL;
@@ -30,6 +31,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -45,7 +47,7 @@ public class MainActivity extends Activity {
 
     private final Map<String, Device> devices = Collections.synchronizedMap(new LinkedHashMap<>());
     private final ExecutorService orchestrator = Executors.newSingleThreadExecutor();
-    private final ExecutorService workers = Executors.newFixedThreadPool(32);
+    private final ExecutorService workers = Executors.newFixedThreadPool(48);
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private TextView statusText;
@@ -94,32 +96,30 @@ public class MainActivity extends Activity {
         statusText.setText(R.string.scanning);
 
         orchestrator.execute(() -> {
-            String prefix = localSubnetPrefix();
+            List<String> prefixes = localSubnetPrefixes();
 
-            // 第一路：UDP 广播发现（服务端 UDP 51777 会应答）
-            udpDiscover(prefix);
+            // 第一路：UDP 广播发现（服务端 UDP 51777 会应答，回包来源地址即最佳连接地址）
+            udpDiscover(prefixes);
 
-            // 第二路：HTTP 网段扫描，兼容 UDP 广播被路由器拦截的情况
-            final int[] found = {0};
-            if (prefix != null) {
-                List<String> ips = new ArrayList<>();
-                for (int i = 1; i <= 254; i++) ips.add(prefix + "." + i);
+            // 第二路：HTTP 网段扫描，兼容广播被路由器拦截的情况
+            List<String> ips = new ArrayList<>();
+            for (String p : prefixes) {
+                for (int i = 1; i <= 254 && ips.size() < 762; i++) ips.add(p + "." + i);
+            }
+            if (!ips.isEmpty()) {
                 CountDownLatch latch = new CountDownLatch(ips.size());
                 for (String ip : ips) {
                     workers.execute(() -> {
                         try {
                             Device d = probe(ip);
-                            if (d != null) {
-                                addDevice(d);
-                                found[0]++;
-                            }
+                            if (d != null) addDevice(d);
                         } finally {
                             latch.countDown();
                         }
                     });
                 }
                 try {
-                    latch.await(20, TimeUnit.SECONDS);
+                    latch.await(25, TimeUnit.SECONDS);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
@@ -128,33 +128,31 @@ public class MainActivity extends Activity {
             final int count = devices.size();
             scanning = false;
             main.post(() -> {
-                statusText.setText(getString(R.string.done, count));
+                statusText.setText(count > 0 ? getString(R.string.done, count) : getString(R.string.done_none));
                 render();
             });
         });
     }
 
-    private void udpDiscover(String prefix) {
+    private void udpDiscover(List<String> prefixes) {
         DatagramSocket socket = null;
         try {
             socket = new DatagramSocket();
             socket.setBroadcast(true);
-            socket.setSoTimeout(900);
+            socket.setSoTimeout(700);
             byte[] req = "LANLOCK_DISCOVER".getBytes(StandardCharsets.UTF_8);
-            try {
-                socket.send(new DatagramPacket(req, req.length,
-                        InetAddress.getByName("255.255.255.255"), UDP_PORT));
-            } catch (Exception ignored) {
-            }
-            if (prefix != null) {
+
+            List<String> targets = new ArrayList<>();
+            targets.add("255.255.255.255");
+            for (String p : prefixes) targets.add(p + ".255");
+            for (String t : targets) {
                 try {
-                    socket.send(new DatagramPacket(req, req.length,
-                            InetAddress.getByName(prefix + ".255"), UDP_PORT));
+                    socket.send(new DatagramPacket(req, req.length, InetAddress.getByName(t), UDP_PORT));
                 } catch (Exception ignored) {
                 }
             }
 
-            long deadline = System.currentTimeMillis() + 2200;
+            long deadline = System.currentTimeMillis() + 2500;
             byte[] buf = new byte[2048];
             while (System.currentTimeMillis() < deadline) {
                 try {
@@ -165,18 +163,17 @@ public class MainActivity extends Activity {
                     JSONObject obj = new JSONObject(text);
                     if (!"lanlock".equals(obj.optString("type"))) continue;
                     String name = obj.optString("name", "Windows PC");
-                    JSONArray ips = obj.optJSONArray("ips");
-                    if (ips != null) {
-                        for (int i = 0; i < ips.length(); i++) {
-                            String ip = ips.getString(i);
-                            if (validIp(ip)) addDevice(new Device(name, ip));
-                        }
-                    } else {
-                        String ip = packet.getAddress().getHostAddress();
-                        addDevice(new Device(name, ip));
+
+                    // 回包的来源地址，就是服务端能被我方访问到的地址，优先使用它
+                    String ip = packet.getAddress() != null
+                            ? packet.getAddress().getHostAddress() : null;
+                    if (!validIp(ip) || ip.startsWith("0.")) {
+                        ip = pickIp(obj.optJSONArray("ips"), prefixes);
                     }
-                } catch (Exception e) {
-                    if (e instanceof java.net.SocketTimeoutException) break;
+                    if (validIp(ip)) addDevice(new Device(name, ip));
+                } catch (java.net.SocketTimeoutException e) {
+                    break;
+                } catch (Exception ignored) {
                 }
             }
         } catch (Exception ignored) {
@@ -185,14 +182,28 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static String pickIp(JSONArray arr, List<String> prefixes) {
+        if (arr == null) return null;
+        String fallback = null;
+        for (int i = 0; i < arr.length(); i++) {
+            String ip = arr.optString(i, "");
+            if (!validIp(ip)) continue;
+            if (fallback == null) fallback = ip;
+            for (String p : prefixes) {
+                if (ip.startsWith(p + ".")) return ip;
+            }
+        }
+        return fallback;
+    }
+
     private Device probe(String ip) {
         HttpURLConnection conn = null;
         try {
             URL url = new URL("http://" + ip + ":" + HTTP_PORT + "/api/info");
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
-            conn.setConnectTimeout(800);
-            conn.setReadTimeout(800);
+            conn.setConnectTimeout(700);
+            conn.setReadTimeout(700);
             if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
             String body = readAll(conn.getInputStream());
             JSONObject obj = new JSONObject(body);
@@ -281,44 +292,37 @@ public class MainActivity extends Activity {
         }
     }
 
-    private String localSubnetPrefix() {
-        String ip = null;
+    // 列出手机所有可用的 IPv4 /24 网段，Wi-Fi 优先；跳过移动数据、VPN 等虚拟网卡
+    private static List<String> localSubnetPrefixes() {
+        LinkedHashSet<String> wifi = new LinkedHashSet<>();
+        LinkedHashSet<String> other = new LinkedHashSet<>();
         try {
-            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            if (wm != null) {
-                int addr = wm.getConnectionInfo().getIpAddress();
-                if (addr != 0) ip = intToIp(addr);
+            java.util.Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+            while (ifaces.hasMoreElements()) {
+                NetworkInterface ni = ifaces.nextElement();
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                String n = ni.getName() == null ? "" : ni.getName();
+                if (n.startsWith("rmnet") || n.startsWith("dummy") || n.startsWith("p2p")
+                        || n.startsWith("tun") || n.startsWith("ppp")) continue;
+                java.util.Enumeration<InetAddress> addrs = ni.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    InetAddress a = addrs.nextElement();
+                    if (!(a instanceof Inet4Address)) continue;
+                    String ip = a.getHostAddress();
+                    if (!validIp(ip) || ip.startsWith("169.254.")) continue;
+                    String prefix = ip.substring(0, ip.lastIndexOf('.'));
+                    if (n.startsWith("wlan")) wifi.add(prefix);
+                    else other.add(prefix);
+                }
             }
         } catch (Exception ignored) {
         }
-        if (ip == null || !validIp(ip) || ip.startsWith("0.")) {
-            try {
-                java.util.Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
-                while (ifaces.hasMoreElements()) {
-                    NetworkInterface ni = ifaces.nextElement();
-                    if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) continue;
-                    java.util.Enumeration<InetAddress> addrs = ni.getInetAddresses();
-                    while (addrs.hasMoreElements()) {
-                        InetAddress a = addrs.nextElement();
-                        String candidate = a.getHostAddress();
-                        if (validIp(candidate) && !candidate.startsWith("169.254.")) {
-                            ip = candidate;
-                            break;
-                        }
-                    }
-                    if (ip != null) break;
-                }
-            } catch (Exception ignored) {
-            }
+        List<String> out = new ArrayList<>(wifi);
+        for (String p : other) {
+            if (!out.contains(p)) out.add(p);
         }
-        if (ip == null) return null;
-        String[] parts = ip.split("\\.");
-        return parts[0] + "." + parts[1] + "." + parts[2];
-    }
-
-    private static String intToIp(int addr) {
-        return String.format(Locale.US, "%d.%d.%d.%d",
-                addr & 0xff, (addr >> 8) & 0xff, (addr >> 16) & 0xff, (addr >> 24) & 0xff);
+        if (out.size() > 3) out = new ArrayList<>(out.subList(0, 3));
+        return out;
     }
 
     private static boolean validIp(String s) {
