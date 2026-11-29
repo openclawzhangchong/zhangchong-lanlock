@@ -83,6 +83,11 @@
   .act-lock { background: linear-gradient(135deg, #4f8cff, #3560c9); }
   .act-reboot { background: linear-gradient(135deg, #f0a53f, #cf7d1f); }
   .act-shutdown { background: linear-gradient(135deg, #ff6a78, #e63d55); }
+  .actions.sub { grid-template-columns: repeat(2, 1fr); margin-top: 2px; }
+  .act-browser { background: linear-gradient(135deg, #5d7099, #3c4a68); }
+  .act-block { background: linear-gradient(135deg, #9d6bf0, #6d3fd0); }
+  .act-block.on { background: linear-gradient(135deg, #2fbf8a, #1c8a63); color: #04160f; }
+  .act-sm { height: 38px; font-size: 13px; }
   .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 34px 12px; border: 1px dashed rgba(255,255,255,.12); border-radius: 18px; line-height: 1.8; }
   footer { margin-top: 26px; text-align: center; color: #64708d; font-size: 11px; line-height: 1.8; }
   #toast {
@@ -98,7 +103,7 @@
 <div class="wrap">
   <header>
     <h1>局域网电脑控制</h1>
-    <div class="sub">手机与电脑连接同一 Wi-Fi / 局域网<br>自动发现电脑，一键锁定 / 重启 / 关机</div>
+    <div class="sub">手机与电脑连接同一 Wi-Fi / 局域网<br>自动发现电脑，一键锁定 / 重启 / 关机 / 关浏览器 / 屏蔽视频</div>
   </header>
 
   <div class="panel">
@@ -122,6 +127,7 @@
 
   <footer>
     仅在同一局域网内可用 · 当前配置无需密码<br>
+    「屏蔽视频」会修改电脑 hosts 并关闭浏览器安全 DNS，可随时解除<br>
     请只在可信网络中使用
   </footer>
 </div>
@@ -198,6 +204,7 @@ function render() {
     const d = devices[ip];
     const note = d.lastAction ? ' · ' + d.lastAction : (d.lastLock ? ' · 上次锁定 ' + d.lastLock : '');
     const safeIp = escapeHtml(ip);
+    const blocked = !!d.blocked;
     return '<div class="card">' +
       '<div class="card-top">' +
         '<div class="icon">🖥️</div>' +
@@ -211,11 +218,64 @@ function render() {
         '<button class="act act-reboot" data-ip="' + safeIp + '" data-act="reboot">重启</button>' +
         '<button class="act act-shutdown" data-ip="' + safeIp + '" data-act="shutdown">关机</button>' +
       '</div>' +
+      '<div class="actions sub">' +
+        '<button class="act act-sm act-browser" data-ip="' + safeIp + '" data-act="closebrowser">关闭浏览器</button>' +
+        '<button class="act act-sm act-block' + (blocked ? ' on' : '') + '" data-ip="' + safeIp + '" data-act="block">' +
+          (blocked ? '已屏蔽 · 点此解除' : '屏蔽 B站 / 抖音') +
+        '</button>' +
+      '</div>' +
     '</div>';
   }).join('');
   list.querySelectorAll('.act').forEach(btn => {
-    btn.addEventListener('click', () => run(btn.dataset.ip, btn.dataset.act, btn));
+    btn.addEventListener('click', () => {
+      if (btn.dataset.act === 'block') toggleBlock(btn.dataset.ip, btn);
+      else run(btn.dataset.ip, btn.dataset.act, btn);
+    });
   });
+}
+
+async function toggleBlock(ip, btn) {
+  const d = devices[ip];
+  if (!d) return;
+  const name = d.name || ip;
+  const turnOn = !d.blocked;
+
+  if (turnOn) {
+    const ok = confirm(
+      '要在这台电脑上屏蔽 bilibili 和 抖音吗？\n\n' +
+      '· 修改 hosts 把这些域名指向 0.0.0.0\n' +
+      '· 同时关闭 Chrome / Edge 的「安全 DNS」\n' +
+      '· 可随时点同一按钮解除\n\n' +
+      '确定要开启吗？'
+    );
+    if (!ok) return;
+  } else {
+    if (!confirm('确定要解除「' + name + '」的视频网站屏蔽吗？\n解除后 hosts 会还原，浏览器安全 DNS 设置也会恢复。')) return;
+  }
+
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '处理中';
+  try {
+    const res = await fetch('http://' + ip + ':' + PORT + '/api/block', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ on: turnOn })
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+    devices[ip].blocked = !!data.blocked;
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    devices[ip].lastAction = (turnOn ? '已屏蔽视频 ' : '已解除屏蔽 ') + now;
+    save(); render();
+    toast(turnOn ? '已屏蔽 bilibili / 抖音，可能需要几秒生效' : '已解除屏蔽，hosts 已还原');
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = original;
+    const msg = e && e.message && e.message !== 'Failed to fetch' ? '操作失败：' + e.message : '操作失败，请确认电脑在线且服务端正在运行';
+    toast(msg);
+  }
 }
 
 async function probe(ip) {
@@ -226,7 +286,12 @@ async function probe(ip) {
     if (!res.ok) return null;
     const data = await res.json();
     if (data.type !== 'lanlock') return null;
-    return { name: data.name, host: data.host, lastLock: devices[ip] ? devices[ip].lastLock : '' };
+    const old = devices[ip] || {};
+    return Object.assign({}, old, {
+      name: data.name,
+      host: data.host,
+      blocked: !!data.blocked
+    });
   } catch (e) { return null; }
   finally { clearTimeout(timer); }
 }
@@ -294,7 +359,14 @@ async function addManual() {
 const ACTIONS = {
   lock: { label: '锁定', path: '/api/lock', done: '锁定指令已发送到 ' },
   reboot: { label: '重启', path: '/api/reboot', done: '重启指令已发送，电脑将在 2 秒后重启' },
-  shutdown: { label: '关机', path: '/api/shutdown', done: '关机指令已发送，电脑将在 2 秒后关机' }
+  shutdown: { label: '关机', path: '/api/shutdown', done: '关机指令已发送，电脑将在 2 秒后关机' },
+  closebrowser: { label: '关闭浏览器', path: '/api/closebrowser', done: '' }
+};
+
+const CONFIRMS = {
+  reboot: name => '确定要重启「' + name + '」吗？\n电脑会立即重启，未保存的文件可能丢失。',
+  shutdown: name => '确定要关闭「' + name + '」吗？\n电脑会立即关机，未保存的文件可能丢失。',
+  closebrowser: name => '确定要关闭「' + name + '」上的 Chrome / Edge 吗？\n会先正常关闭窗口并保留会话，卡住的进程将被强制结束。'
 };
 
 async function run(ip, act, btn) {
@@ -302,11 +374,8 @@ async function run(ip, act, btn) {
   if (!conf) return;
   const name = (devices[ip] && devices[ip].name) || ip;
 
-  if (act !== 'lock') {
-    const tip = act === 'reboot'
-      ? '确定要重启「' + name + '」吗？\n电脑会立即重启，未保存的文件可能丢失。'
-      : '确定要关闭「' + name + '」吗？\n电脑会立即关机，未保存的文件可能丢失。';
-    if (!confirm(tip)) return;
+  if (CONFIRMS[act]) {
+    if (!confirm(CONFIRMS[act](name))) return;
   }
 
   const original = btn.textContent;
@@ -320,7 +389,13 @@ async function run(ip, act, btn) {
     const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
     devices[ip].lastAction = '上次' + conf.label + ' ' + now;
     save(); render();
-    toast(act === 'lock' ? conf.done + name : conf.done);
+    if (act === 'closebrowser') {
+      const c = data.closed || {};
+      const n = (c['chrome.exe'] || 0) + (c['msedge.exe'] || 0);
+      toast(n > 0 ? '已关闭 ' + n + ' 个浏览器进程' : '当前没有正在运行的 Chrome / Edge');
+    } else {
+      toast(act === 'lock' ? conf.done + name : conf.done);
+    }
   } catch (e) {
     btn.disabled = false;
     btn.textContent = original;

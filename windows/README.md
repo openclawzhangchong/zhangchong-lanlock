@@ -1,10 +1,10 @@
 # LanLock — 局域网电脑控制（Windows 10/11 64 位）
 
-手机和电脑连同一个 Wi-Fi，手机即可自动发现局域网内的电脑，点一下按钮**锁定屏幕、重启或关机**。
+手机和电脑连同一个 Wi-Fi，手机即可自动发现局域网内的电脑，点一下按钮**锁定屏幕、重启、关机、关闭浏览器、屏蔽视频网站**。
 
 **Windows 端只有一个 `LanLock.exe`：双击就自动放行防火墙、设置开机自启并开始运行，不需要安装 Python，也不需要手动改任何设置。**
 
-> 安全提示：当前版本无需密码，同一局域网内任何设备都能锁屏、重启或关机，请只在可信网络中使用。
+> 安全提示：当前版本无需密码，同一局域网内任何设备都能锁屏、重启、关机、关浏览器或屏蔽网站，请只在可信网络中使用。
 
 ---
 
@@ -52,15 +52,13 @@ LanLock.exe --uninstall
 
 ### 方式 A：安卓 APP（推荐）
 
-安装 `LanLock-Android-debug.apk`，打开后自动扫描局域网，点电脑卡片上的「锁定」「重启」或「关机」。
-
-右上角「⋮」菜单可以：检查更新（对比 GitHub 最新版本并跳转下载）、查看并复制 Windows 服务端 / 安卓客户端下载地址、打开官网。
+安装 `LanLock-Android-debug.apk`，打开后自动扫描局域网，点电脑卡片上的「锁定」「重启」「关机」，下方还有「关闭浏览器」和「屏蔽 B站 / 抖音」。
 
 ### 方式 B：网页版
 
-手机浏览器打开电脑的访问地址，例如 `http://192.168.1.23:51780`，页面会自动识别电脑所在网段（最多 3 个）并扫描，点「锁定」「重启」「关机」均可。可「添加到主屏幕」。
+手机浏览器打开电脑的访问地址，例如 `http://192.168.1.23:51780`，页面会自动识别电脑所在网段（最多 3 个）并扫描，五个按钮都能用。可「添加到主屏幕」。
 
-> 「重启」「关机」会先弹二次确认，确认后约 2 秒执行，电脑上未保存的文件可能丢失。
+> 「重启」「关机」「关闭浏览器」「屏蔽视频」都会先弹二次确认。重启 / 关机确认后约 2 秒执行，电脑上未保存的文件可能丢失。
 
 > 即使电脑上用 `localhost` 打开页面，也会通过 `/api/info` 拿到真实网段，不会再去扫 `192.168.1.x`。
 
@@ -74,13 +72,25 @@ LanLock.exe --uninstall
 - 锁屏调用 Windows API `user32.dll!LockWorkStation`，等效 `Win + L`
 - 重启 / 关机调用 `user32.dll!ExitWindowsEx`（执行前自动开启 `SeShutdownPrivilege`），失败时回落到 `shutdown.exe /r|/s /f /t 0`
 - 关机 / 重启接口先把结果返回给手机，1.5 秒后才真正执行，避免电脑断网导致手机看不到反馈
+- 关闭浏览器：先不带 `/F` 调 `taskkill`（等于点窗口右上角的关闭，Chrome / Edge 会保存会话），2 秒后对仍未退出的进程再 `/F` 强制结束
+- 屏蔽视频：向 hosts 写入 `0.0.0.0` 与 `::` 两套记录（只写 IPv4 的话，AAAA 查询仍会走 DNS），然后 `ipconfig /flushdns`
+- 同时关闭 Chrome / Edge 的 DoH 策略（`HKLM\SOFTWARE\Policies\...\DnsOverHttpsMode = off`），否则浏览器会用加密 DNS 绕过 hosts
+- 第一次开启屏蔽时备份原始 hosts 到 `hosts.lanlock.bak`，解除时整块移除，hosts 恢复原样
 - 单实例互斥：重复双击不会启动多个服务
 
 端口可用环境变量 `LANLOCK_HTTP_PORT`、`LANLOCK_UDP_PORT` 修改；改 HTTP 端口后需同步修改 `web/index.html` 里的 `const PORT`。
 
 ---
 
-## 四、v1.3.0 新增了什么
+## 四、v1.4.0 新增了什么
+
+- 新增 **关闭浏览器** 按钮：一键关闭电脑上的 Chrome 与 Edge，先正常关闭窗口保留会话，卡住的进程再强制结束
+- 新增 **屏蔽 B站 / 抖音** 开关：点击后该电脑无法访问 bilibili 与抖音，再点一次即解除
+- 服务端新增 `POST /api/closebrowser`、`POST /api/block`，`/api/info` 增加 `blocked` 字段
+- 安卓 APP 与网页版同步支持，屏蔽开关会显示当前状态（紫色 = 未屏蔽，绿色 = 已屏蔽）
+- 覆盖 24 个域名，含主站、接口与常用 CDN；同时写 IPv4 + IPv6 记录
+
+## 五、v1.3.0 新增了什么
 
 - 新增 **重启**、**关机** 两个按钮（安卓 APP 与网页版都有）
 - 服务端新增 `POST /api/reboot`、`POST /api/shutdown` 接口
@@ -88,7 +98,7 @@ LanLock.exe --uninstall
 - 指令失败会返回明确原因，不再"假成功"
 - 网页版标题改为「局域网电脑控制」，锁屏按钮改为蓝色，关机为红色
 
-## 五、v1.2.0 修复了什么
+## 六、v1.2.0 修复了什么
 
 - 服务端 UDP 应答原来固定用第一块网卡的 IP，遇到 VMware / WSL / VPN 虚拟网卡时，手机拿到的是连不通的地址 → 现在按请求方网段优先返回
 - 网页版原来通过 `localhost` 打开会把网段写死成 `192.168.1.x` → 现在自动读取 `/api/info` 的真实网段
@@ -96,7 +106,7 @@ LanLock.exe --uninstall
 - 安卓 APP 改为以 UDP 回包的**来源地址**作为连接地址，最可靠
 - 防火墙增加程序级放行、清理误点「取消」产生的阻止规则、把公用网络改为专用网络
 
-## 六、常见问题
+## 七、常见问题
 
 | 现象 | 解决办法 |
 |---|---|
@@ -107,6 +117,9 @@ LanLock.exe --uninstall
 | 点锁定没反应 | 电脑必须处于已登录的桌面状态；远程桌面断开后需回到本机会话 |
 | 点重启 / 关机提示失败 | 电脑端 LanLock 需以管理员权限运行（双击 exe 时 UAC 点「是」）；若命令被组策略禁止关机，需联系 IT |
 | 点了关机但电脑没关 | 先看 `lanlock.log` 是否有「关机执行失败」；笔记本合盖/接通电源策略、组策略「删除关机」都会拦截 |
+| 关闭浏览器提示成功但窗口还在 | 部分浏览器进程由其他账户或以管理员运行，普通权限结束不了；用管理员身份运行 LanLock 再试 |
+| 点了屏蔽但仍能打开 B站 | ① 浏览器有 DNS 缓存，关掉浏览器重开 ② 手机不受影响（只改这台电脑的 hosts）③ 若浏览器用扩展或自带 DoH，检查地址栏是否提示「由你的组织管理」 ④ 路由器层面做了 DNS 代理 |
+| 屏蔽后想手动恢复 | 手机上点同一个按钮解除；或用管理员身份打开 `C:\Windows\System32\drivers\etc\hosts`，删掉 `LanLock video block` 之间的内容 |
 | APK 升级后按钮没变 | 旧版本可能还在，卸载旧版再安装新的 debug 包（debug 包与正式包不同名，可能同时存在） |
 | 提示端口被占用 | 旧版本可能仍在运行，任务管理器结束 `LanLock.exe` / `LanLock-Silent.exe` 后重试 |
 | 换电脑/移动了 exe 位置 | 重新双击一次 `LanLock.exe`，会更新自启路径 |
@@ -114,7 +127,7 @@ LanLock.exe --uninstall
 
 ---
 
-## 七、自行编译
+## 八、自行编译
 
 需要 Go 1.21+：
 
@@ -128,4 +141,6 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H wi
 - `platform_windows.go`：UAC 提权、防火墙、注册表自启、单实例、弹窗
 - `lock_windows.go`：调用 `LockWorkStation`
 - `power_windows.go`：调用 `ExitWindowsEx` 实现关机 / 重启（含 shutdown.exe 回落）
+- `browser_windows.go` / `browser_other.go`：关闭 Chrome 与 Edge
+- `block_windows.go` / `block_other.go`：hosts 屏蔽视频网站 + 关闭浏览器 DoH
 - `web/index.html`：手机网页控制端（编译时嵌入 exe）

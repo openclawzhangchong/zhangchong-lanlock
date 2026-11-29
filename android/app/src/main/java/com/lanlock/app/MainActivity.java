@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     private static class Device {
         final String name;
         final String ip;
+        boolean blocked;   // 该电脑当前是否已屏蔽视频网站
 
         Device(String name, String ip) {
             this.name = name;
@@ -227,7 +228,9 @@ public class MainActivity extends Activity {
             String body = readAll(conn.getInputStream());
             JSONObject obj = new JSONObject(body);
             if (!"lanlock".equals(obj.optString("type"))) return null;
-            return new Device(obj.optString("name", "Windows PC"), ip);
+            Device d = new Device(obj.optString("name", "Windows PC"), ip);
+            d.blocked = obj.optBoolean("blocked", false);
+            return d;
         } catch (Exception e) {
             return null;
         } finally {
@@ -307,6 +310,95 @@ public class MainActivity extends Activity {
         });
     }
 
+    // 关闭浏览器前确认一次，避免误触关掉正在编辑的页面
+    private void confirmBrowser(Device d, Button button) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.confirm_browser_title)
+                .setMessage(getString(R.string.confirm_browser_msg, d.name))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.confirm, (dlg, w) -> closeBrowser(d, button))
+                .show();
+    }
+
+    private void closeBrowser(Device d, Button button) {
+        button.setEnabled(false);
+        button.setText(R.string.sending);
+        workers.execute(() -> {
+            JSONObject res = postCommand(d.ip, "/api/closebrowser", null);
+            final int n = res == null ? -1 : res.optInt("total", 0);
+            main.post(() -> {
+                button.setEnabled(true);
+                button.setText(R.string.close_browser);
+                if (n < 0) {
+                    toast(getString(R.string.block_failed));
+                } else {
+                    toast(getString(n > 0 ? R.string.browser_closed : R.string.browser_none, n));
+                }
+            });
+        });
+    }
+
+    private void toggleBlock(Device d, Button button) {
+        final boolean turnOn = !d.blocked;
+        new AlertDialog.Builder(this)
+                .setTitle(turnOn ? R.string.confirm_block_title : R.string.confirm_unblock_title)
+                .setMessage(getString(turnOn ? R.string.confirm_block_msg : R.string.confirm_unblock_msg, d.name))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.confirm, (dlg, w) -> runBlock(d, turnOn, button))
+                .show();
+    }
+
+    private void runBlock(Device d, boolean turnOn, Button button) {
+        button.setEnabled(false);
+        button.setText(R.string.sending);
+        workers.execute(() -> {
+            JSONObject res = postCommand(d.ip, "/api/block", turnOn);
+            boolean ok = res != null && res.optBoolean("ok", false);
+            if (ok) d.blocked = res.optBoolean("blocked", turnOn);
+            final boolean success = ok;
+            final boolean state = res == null ? turnOn : res.optBoolean("blocked", turnOn);
+            main.post(() -> {
+                button.setEnabled(true);
+                button.setText(state ? R.string.unblock_video : R.string.block_video);
+                button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                        state ? 0xFF1C8A63 : 0xFF6D3FD0));
+                if (!success) {
+                    toast(getString(R.string.block_failed));
+                } else {
+                    toast(getString(state ? R.string.block_on : R.string.block_off));
+                }
+                render();
+            });
+        });
+    }
+
+    /**
+     * 发送带 JSON 体的 POST。payload 为 null 时只发一个空 POST（关闭浏览器用）。
+     * 返回服务端的 JSON，失败返回 null。
+     */
+    private JSONObject postCommand(String ip, String path, Boolean on) {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL("http://" + ip + ":" + HTTP_PORT + path);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(1500);
+            // 写 hosts + 刷新 DNS 需要几秒，读超时放宽
+            conn.setReadTimeout(8000);
+            if (on != null) {
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setDoOutput(true);
+                conn.getOutputStream().write(("{\"on\":" + on + "}").getBytes("UTF-8"));
+            }
+            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
+            return new JSONObject(readAll(conn.getInputStream()));
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
     private void render() {
         deviceList.removeAllViews();
         if (devices.isEmpty()) {
@@ -335,6 +427,15 @@ public class MainActivity extends Activity {
 
             Button shutdown = card.findViewById(R.id.shutdownButton);
             shutdown.setOnClickListener(v -> confirmPower(d.ip, d.name, "shutdown", shutdown));
+
+            Button browser = card.findViewById(R.id.browserButton);
+            browser.setOnClickListener(v -> confirmBrowser(d, browser));
+
+            Button block = card.findViewById(R.id.blockButton);
+            block.setText(d.blocked ? R.string.unblock_video : R.string.block_video);
+            block.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    d.blocked ? 0xFF1C8A63 : 0xFF6D3FD0));
+            block.setOnClickListener(v -> toggleBlock(d, block));
 
             deviceList.addView(card);
         }

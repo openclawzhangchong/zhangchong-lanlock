@@ -18,7 +18,7 @@ import (
 //go:embed web/index.html
 var webFS embed.FS
 
-const version = "1.3.0"
+const version = "1.4.0"
 
 var (
 	httpPort int = 51780
@@ -136,6 +136,8 @@ func startServer(notify string) {
 	mux.HandleFunc("/api/lock", lockHandler)
 	mux.HandleFunc("/api/shutdown", powerHandler("shutdown"))
 	mux.HandleFunc("/api/reboot", powerHandler("reboot"))
+	mux.HandleFunc("/api/closebrowser", closeBrowserHandler)
+	mux.HandleFunc("/api/block", blockHandler)
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 
 	srv := &http.Server{
@@ -342,7 +344,82 @@ func infoHandler(w http.ResponseWriter, r *http.Request) {
 		"port":     httpPort,
 		"ips":      ips,
 		"lastLock": lastLock,
+		"blocked":  blockEnabled(),
 		"os":       "Windows",
+	})
+}
+
+// closeBrowserHandler 关闭电脑上的 Chrome 与 Edge。
+func closeBrowserHandler(w http.ResponseWriter, r *http.Request) {
+	setCORS(w)
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	result, err := closeBrowsers()
+	if err != nil {
+		logf("关闭浏览器失败: %v", err)
+		writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"ok": false, "error": err.Error()})
+		return
+	}
+	total := 0
+	for _, n := range result {
+		total += n
+	}
+	logf("收到关闭浏览器指令，结果=%v，来源=%s", result, r.RemoteAddr)
+	writeJSON(w, map[string]interface{}{
+		"ok":     true,
+		"closed": result,
+		"total":  total,
+		"time":   time.Now().Format("2006-01-02 15:04:05"),
+	})
+}
+
+// blockHandler 开启 / 关闭 bilibili 与 抖音 的访问拦截。
+// POST {"on": true} 开启，POST {"on": false} 解除，GET 查询状态。
+func blockHandler(w http.ResponseWriter, r *http.Request) {
+	setCORS(w)
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if r.Method == http.MethodGet {
+		writeJSON(w, map[string]interface{}{"ok": true, "blocked": blockEnabled()})
+		return
+	}
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var body struct {
+		On *bool `json:"on"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.On == nil {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]interface{}{"ok": false, "error": "请求体需要 {\"on\": true/false}"})
+		return
+	}
+
+	if err := setBlock(*body.On); err != nil {
+		logf("设置视频拦截失败: %v", err)
+		writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"ok": false, "error": err.Error()})
+		return
+	}
+
+	label := "解除拦截"
+	if *body.On {
+		label = "开启拦截"
+	}
+	logf("%s bilibili / 抖音，来源=%s", label, r.RemoteAddr)
+	writeJSON(w, map[string]interface{}{
+		"ok":      true,
+		"blocked": blockEnabled(),
+		"domains": len(blockDomains),
+		"time":    time.Now().Format("2006-01-02 15:04:05"),
 	})
 }
 

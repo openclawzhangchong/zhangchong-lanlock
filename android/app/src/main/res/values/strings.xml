@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">局域网锁屏</string>
     <string name="title">局域网电脑控制</string>
-    <string name="tip">手机与电脑连接同一个 Wi-Fi，自动发现后可锁定、重启或关机</string>
+    <string name="tip">手机与电脑连接同一个 Wi-Fi，自动发现后可锁定、重启、关机、关浏览器或屏蔽视频网站</string>
     <string name="scan">重新扫描</string>
     <string name="add">添加</string>
     <string name="manual_hint">手动输入电脑 IP，如 192.168.1.23</string>
@@ -16,6 +16,20 @@
     <string name="reboot_sent">已发送重启指令，电脑将在 2 秒后重启</string>
     <string name="shutdown_sent">已发送关机指令，电脑将在 2 秒后关机</string>
     <string name="lock_failed">发送失败，请确认电脑在线且服务正在运行</string>
+    <string name="close_browser">关闭浏览器</string>
+    <string name="block_video">屏蔽 B站 / 抖音</string>
+    <string name="unblock_video">已屏蔽 · 点此解除</string>
+    <string name="confirm_browser_title">关闭浏览器</string>
+    <string name="confirm_browser_msg">确定要关闭「%1$s」上的 Chrome / Edge 吗？\n\n会先正常关闭窗口并保留会话，卡住的进程将被强制结束。</string>
+    <string name="confirm_block_title">屏蔽视频网站</string>
+    <string name="confirm_block_msg">要在这台电脑上屏蔽 bilibili 和抖音吗？\n\n· 修改 hosts 把这些域名指向 0.0.0.0\n· 同时关闭 Chrome / Edge 的「安全 DNS」\n· 可随时点同一按钮解除</string>
+    <string name="confirm_unblock_title">解除屏蔽</string>
+    <string name="confirm_unblock_msg">确定要解除「%1$s」的视频网站屏蔽吗？\n解除后 hosts 会还原，浏览器安全 DNS 设置也会恢复。</string>
+    <string name="browser_closed">已关闭 %1$d 个浏览器进程</string>
+    <string name="browser_none">当前没有正在运行的 Chrome / Edge</string>
+    <string name="block_on">已屏蔽 bilibili / 抖音，可能需要几秒生效</string>
+    <string name="block_off">已解除屏蔽，hosts 已还原</string>
+    <string name="block_failed">操作失败，请确认电脑在线且服务端以管理员身份运行</string>
     <string name="power_failed">发送失败，请确认电脑在线、服务正在运行，且以管理员身份启动</string>
     <string name="confirm">确定</string>
     <string name="cancel">取消</string>

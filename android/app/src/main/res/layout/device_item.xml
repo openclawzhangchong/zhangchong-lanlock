@@ -72,4 +72,32 @@
             android:backgroundTint="#FFE63D55" />
     </LinearLayout>
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingTop="6dp">
+
+        <Button
+            android:id="@+id/browserButton"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:text="@string/close_browser"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp"
+            android:backgroundTint="#FF3C4A68" />
+
+        <Button
+            android:id="@+id/blockButton"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="@string/block_video"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp"
+            android:backgroundTint="#FF6D3FD0" />
+    </LinearLayout>
+
 </LinearLayout>

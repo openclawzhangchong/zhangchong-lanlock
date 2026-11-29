@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LanLock — 手机一点，锁定 / 重启 / 关机 Windows 电脑</title>
+<title>LanLock — 手机一点，锁屏 / 重启 / 关机 / 屏蔽视频 Windows 电脑</title>
 <meta name="description" content="同一 Wi-Fi 下自动发现电脑，一键锁定屏幕、重启或关机。单个 exe 双击即装，支持安卓 APP 与网页控制，局域网直连、不经过云端。">
 <meta property="og:title" content="LanLock — 手机一点，控制 Windows 电脑">
-<meta property="og:description" content="局域网自动发现，一键锁屏、重启、关机。Windows 单 exe 双击即用，安卓 APP + 网页双端控制。">
+<meta property="og:description" content="局域网自动发现，一键锁屏、重启、关机、关闭浏览器、屏蔽视频网站。Windows 单 exe 双击即用，安卓 APP + 网页双端控制。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://openclawzhangchong.github.io/zhangchong-lanlock/assets/app-home.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f8cff'/%3E%3Cpath d='M20 30v-6a12 12 0 0 1 24 0v6' stroke='white' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Crect x='16' y='29' width='32' height='23' rx='5' fill='white'/%3E%3Ccircle cx='32' cy='40' r='3.5' fill='%234f8cff'/%3E%3C/svg%3E">
@@ -308,13 +308,14 @@
     <section class="hero">
       <div>
         <div class="eyebrow"><i></i> Windows 10 / 11 · 局域网直连</div>
-        <h1>手机一点，<br><span class="grad">锁屏·重启·关机</span></h1>
-        <p class="lead">同一 Wi-Fi 下自动发现电脑，锁定屏幕、重启、关机都在一个页面里。不经过云端，不需要账号，不留任何外网依赖。</p>
+        <h1>手机一点，<br><span class="grad">电脑全听你的</span></h1>
+        <p class="lead">同一 Wi-Fi 下自动发现电脑，锁屏、重启、关机、关浏览器、屏蔽视频网站，五个按钮都在一个页面里。不经过云端，不需要账号。</p>
         <div class="chips">
           <span class="chip">Windows 10/11 64 位</span>
           <span class="chip">Android 5.0+</span>
           <span class="chip">单文件 exe</span>
           <span class="chip">网页版免安装</span>
+          <span class="chip">屏蔽视频可逆</span>
         </div>
         <div class="actions">
           <a class="btn btn-primary" href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases/latest/download/LanLock-Windows-x64.zip">
@@ -326,14 +327,14 @@
             下载安卓客户端
           </a>
         </div>
-        <div class="meta-line">最新版 <b>v1.3.0</b> · 服务端 2.1 MB · 客户端 118 KB · <a href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases" target="_blank" rel="noopener" style="color:#8fb8ff">全部版本</a></div>
+        <div class="meta-line">最新版 <b>v1.4.0</b> · 服务端 2.2 MB · 客户端 121 KB · <a href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases" target="_blank" rel="noopener" style="color:#8fb8ff">全部版本</a></div>
       </div>
 
       <div class="hero-visual">
         <div class="float-tag tag-a"><i></i> 自动发现 2 台电脑</div>
         <div class="phone phone-a"><img src="assets/app-home.png" alt="LanLock 安卓 APP 界面：扫描到两台电脑"></div>
-        <div class="phone phone-b"><img src="assets/app-lock.png" alt="LanLock 安卓 APP 锁定成功提示"></div>
-        <div class="float-tag tag-b"><i></i> 已发送关机指令</div>
+        <div class="phone phone-b"><img src="assets/app-lock.png" alt="LanLock 安卓 APP 屏蔽视频网站确认弹窗"></div>
+        <div class="float-tag tag-b"><i></i> 已屏蔽 B站 / 抖音</div>
       </div>
     </section>
   </div>
@@ -353,8 +354,18 @@
         </div>
         <div class="feature reveal">
           <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none"/></svg></div>
-          <h3>锁屏 · 重启 · 关机</h3>
-          <p>锁屏调用 Windows 原生 <code>LockWorkStation</code>，等效 <b>Win + L</b>；重启与关机调用 <code>ExitWindowsEx</code>，等效系统电源菜单，带二次确认。</p>
+          <h3>锁定 · 重启 · 关机</h3>
+          <p>锁屏调用 Windows 原生 <code>LockWorkStation</code>，等效 <b>Win + L</b>；重启与关机调用 <code>ExitWindowsEx</code>，带二次确认，2 秒后执行。</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="4.5" width="19" height="13.5" rx="2.2"/><path d="m9.5 9 5 5M14.5 9l-5 5"/></svg></div>
+          <h3>一键关闭浏览器</h3>
+          <p>同时关掉 Chrome 与 Edge。先发正常关闭信号让浏览器保存会话，卡住的进程再强制结束，不丢标签页。</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="12" rx="2.5"/><path d="M10 9.2v3.6l3.4-1.8L10 9.2Z" fill="currentColor" stroke="none"/><line x1="3.5" y1="20" x2="20.5" y2="20"/></svg></div>
+          <h3>屏蔽视频网站</h3>
+          <p>一键让这台电脑打不开 <b>bilibili</b> 和 <b>抖音</b>。改 hosts 并关闭浏览器安全 DNS，再点一次立即解除，随时可逆。</p>
         </div>
         <div class="feature reveal">
           <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z"/></svg></div>
@@ -364,7 +375,7 @@
         <div class="feature reveal">
           <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="4" width="19" height="14" rx="2"/><line x1="2.5" y1="8" x2="21.5" y2="8"/><circle cx="5.5" cy="6" r=".8" fill="currentColor" stroke="none"/><circle cx="8" cy="6" r=".8" fill="currentColor" stroke="none"/><path d="M5 21h14"/></svg></div>
           <h3>网页版兜底</h3>
-          <p>手机不想装 APP？浏览器打开电脑地址就能用，同样自动扫描，锁定 / 重启 / 关机一个不少，还能添加到主屏幕。</p>
+          <p>手机不想装 APP？浏览器打开电脑地址就能用，五个按钮一个不少，还能添加到主屏幕。</p>
         </div>
         <div class="feature reveal">
           <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3 4.5 6v6c0 4.5 3.2 7.7 7.5 9 4.3-1.3 7.5-4.5 7.5-9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
@@ -374,7 +385,12 @@
         <div class="feature reveal">
           <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17V9"/><path d="M9 17V5"/><path d="M14 17v-6"/><path d="M19 17V8"/><line x1="2.5" y1="20" x2="21.5" y2="20"/></svg></div>
           <h3>轻量常驻</h3>
-          <p>服务端约 4.9 MB，登录后静默后台运行，不占托盘、不弹窗；单实例互斥，不会重复启动。</p>
+          <p>服务端约 5 MB，登录后静默后台运行，不占托盘、不弹窗；单实例互斥，不会重复启动。</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/></svg></div>
+          <h3>所有改动可逆</h3>
+          <p>屏蔽前自动备份 hosts，解除时整块移除；防火墙、自启项、浏览器策略都能一键清理干净。</p>
         </div>
       </div>
     </div>
@@ -385,7 +401,7 @@
       <div class="section-head reveal">
         <div class="kicker">Screenshots</div>
         <h2>界面长这样</h2>
-        <p>安卓 APP 与网页版同一套逻辑：自动扫描、卡片列表，每台电脑一张卡，锁定 / 重启 / 关机三个按钮。</p>
+        <p>安卓 APP 与网页版同一套逻辑：自动扫描、卡片列表，每台电脑一张卡，锁定 / 重启 / 关机 / 关浏览器 / 屏蔽视频五个按钮。</p>
       </div>
       <div class="shots">
         <div class="shot reveal">
@@ -393,8 +409,8 @@
           <div class="shot-cap"><b>安卓 APP · 自动发现</b><span>打开即扫描，同网段电脑一目了然</span></div>
         </div>
         <div class="shot reveal">
-          <div class="frame-phone"><img src="assets/app-lock.png" alt="安卓 APP 关机二次确认与发送结果"></div>
-          <div class="shot-cap"><b>安卓 APP · 一键关机</b><span>重启、关机前会二次确认，防误触</span></div>
+          <div class="frame-phone"><img src="assets/app-lock.png" alt="安卓 APP 屏蔽视频网站确认弹窗"></div>
+          <div class="shot-cap"><b>安卓 APP · 屏蔽视频网站</b><span>确认后修改 hosts 并关闭浏览器安全 DNS</span></div>
         </div>
         <div class="shot reveal">
           <div class="browser">
@@ -420,7 +436,7 @@
       <div class="steps">
         <div class="step reveal"><h3>电脑双击 exe</h3><p>自动完成 UAC 提权、防火墙放行、开机自启，并弹窗告诉你手机访问地址。</p></div>
         <div class="step reveal"><h3>手机连同一 Wi-Fi</h3><p>安装 APK 打开即自动扫描；或用浏览器打开弹窗里的地址。</p></div>
-        <div class="step reveal"><h3>点按钮</h3><p>「锁定」立即锁屏，等同 Win + L；「重启」「关机」确认后 2 秒执行，和系统电源菜单一样。</p></div>
+        <div class="step reveal"><h3>点按钮</h3><p>「锁定」立即锁屏，等同 Win + L；「重启」「关机」确认后 2 秒执行；还能一键关掉浏览器、屏蔽 B站 / 抖音。</p></div>
       </div>
     </div>
   </section>
@@ -439,7 +455,7 @@
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.2 4.5v7H3v-6Zm0 13.9 7.2 1v-6.9H3v5.9Zm8.4 1.2L21.5 22V12.6h-10.1v7.9Zm0-15.2v7h10.1V2L11.4 3.4Z"/></svg>
               Windows 服务端
             </div>
-            <span class="ver">v1.3.0</span>
+            <span class="ver">v1.4.0</span>
           </div>
           <div class="dl-file">LanLock-Windows-x64.zip</div>
           <div class="dl-spec">Windows 10 / 11 · 64 位 · 2.1 MB · 解压后单个 exe</div>
@@ -459,7 +475,7 @@
             <span class="ver">v1.3</span>
           </div>
           <div class="dl-file">LanLock-Android-debug.apk</div>
-          <div class="dl-spec">Android 5.0+ · 118 KB · debug 签名，可直接安装</div>
+          <div class="dl-spec">Android 5.0+ · 121 KB · debug 签名，可直接安装</div>
           <a class="dl-btn" href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases/latest/download/LanLock-Android-debug.apk">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             下载客户端
@@ -494,6 +510,7 @@
             <li>手机连接与电脑<b>同一个 Wi-Fi</b></li>
             <li>安装 APK，打开后自动扫描局域网</li>
             <li>在电脑卡片上点 <b>锁定</b>（立即锁屏），或点 <b>重启</b> / <b>关机</b>（确认后执行）</li>
+            <li>卡片下方还有 <b>关闭浏览器</b>（关掉 Chrome / Edge）与 <b>屏蔽 B站 / 抖音</b>（再点一次解除）</li>
             <li>没有安装 APP？浏览器打开电脑地址即可使用网页版</li>
             <li>建议把网页「添加到主屏幕」，下次一键打开</li>
           </ol>
@@ -501,7 +518,7 @@
       </div>
       <div class="notice">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
-        <div><b>安全提示：</b>当前版本未启用密码验证，同一局域网内任何设备都可以锁定、重启或关闭电脑，重启/关机还会强制结束未保存的程序。请只在家庭、个人办公室等可信网络中使用；公司网络请先确认合规要求。</div>
+        <div><b>安全提示：</b>当前版本未启用密码验证，同一局域网内任何设备都可以锁定、重启、关闭电脑、关掉浏览器或屏蔽网站，重启/关机还会强制结束未保存的程序。请只在家庭、个人办公室等可信网络中使用；公司网络请先确认合规要求。</div>
       </div>
     </div>
   </section>
@@ -521,11 +538,25 @@
         <details>
           <summary>点「重启」「关机」没反应？</summary>
           <p>先看电脑端 <code>lanlock.log</code> 有没有「收到关机指令」「关机已执行」。若提示失败：① 电脑端 LanLock 要以管理员权限运行（双击 exe 时 UAC 点「是」）；② 组策略「删除关机」或安全软件会拦截电源操作；③ 笔记本合盖、快速启动也可能影响表现。</p>
-          <p>v1.3.0 起指令会先返回结果，1.5 秒后才真正执行，所以手机会先看到「已发送」，电脑随后关闭属正常现象。</p>
+          <p>v1.4.0 起指令会先返回结果，1.5 秒后才真正执行，所以手机会先看到「已发送」，电脑随后关闭属正常现象。</p>
         </details>
         <details>
           <summary>远程关机会帮忙保存文件吗？</summary>
           <p>不会。效果等同系统电源菜单的关机，并强制结束未保存的程序，请先自行保存。确认后 1.5 秒内即执行，来不及在电脑上取消。</p>
+        </details>
+        <details>
+          <summary>「关闭浏览器」会丢标签页吗？</summary>
+          <p>不会。先发的是<b>正常关闭信号</b>（等同点窗口右上角的 ×），Chrome / Edge 会保存会话后退出，下次打开可恢复；只有卡住不退的进程才会在 2 秒后被强制结束。如果关完再打开浏览器提示「恢复页面」，点「恢复」即可。</p>
+        </details>
+        <details>
+          <summary>「屏蔽视频网站」是怎么实现的？能彻底拦住吗？</summary>
+          <p>原理是把 <code>bilibili.com</code>、<code>douyin.com</code> 等 24 个域名在 <code>hosts</code> 里指向 <code>0.0.0.0</code> 与 <code>::</code>，并刷新 DNS 缓存，所以网页、PC 客户端都打不开。</p>
+          <p>同时会关闭 Chrome / Edge 的「安全 DNS（DoH）」策略——否则浏览器会用加密 DNS 绕过 hosts。开启后地址栏会显示「由你的组织管理」，这是策略生效的标志，属正常现象。</p>
+          <p>局限：① 只影响装了服务端的这台电脑，手机不受影响；② 若用 Firefox 或自行配置了 DoH，需在浏览器里关掉「使用安全 DNS」；③ 按 IP 直连或走代理的流量拦不住。</p>
+        </details>
+        <details>
+          <summary>屏蔽之后怎么恢复？</summary>
+          <p>在手机上点同一个按钮即可解除，hosts 会整块移除、浏览器 DoH 策略一并删除，恢复到改动前的状态。第一次开启时还会自动备份原始 hosts 到 <code>hosts.lanlock.bak</code>，极端情况下可手动恢复。</p>
         </details>
         <details>
           <summary>需要联网或注册账号吗？</summary>
