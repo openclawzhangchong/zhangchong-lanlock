@@ -23,14 +23,14 @@
 
 ### 电脑端
 
-1. 从 [Releases](../../releases) 下载 `LanLock-Windows-x64.zip` 并解压到电脑（建议 `C:\LanLock`）
+1. 从 [Releases](https://github.com/openclawzhangchong/lanlock/releases) 下载 `LanLock-Windows-x64.zip` 并解压到电脑（建议 `C:\LanLock`）
 2. 双击 `放行防火墙.bat`（弹 UAC 点「是」）
 3. 双击 `设置开机自启.bat`
 4. 打开 `lanlock.log` 查看手机访问地址，如 `http://192.168.1.23:51780`
 
 ### 手机端
 
-- **推荐**：从 [Releases](../../releases) 下载 `LanLock-Android-debug.apk` 安装，打开后自动扫描局域网
+- **推荐**：从 [Releases](https://github.com/openclawzhangchong/lanlock/releases) 下载 `LanLock-Android-debug.apk` 安装，打开后自动扫描局域网
 - 或用浏览器打开电脑的访问地址，使用网页版，无需安装
 
 ## 自行编译
