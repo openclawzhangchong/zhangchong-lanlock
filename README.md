@@ -2,7 +2,7 @@
 
 手机和 Windows 10/11 电脑连同一个 Wi-Fi，手机即可**自动发现**局域网内的电脑，点一下按钮**锁定电脑屏幕**。无需密码，服务端为独立 exe，支持开机自启。
 
-**官网 / 下载页：<https://openclawzhangchong.github.io/lanlock/>**
+**官网 / 下载页：<https://openclawzhangchong.github.io/zhangchong-lanlock/>**
 
 ## 功能
 
@@ -25,7 +25,7 @@
 
 ### 电脑端
 
-1. 从 [Releases](https://github.com/openclawzhangchong/lanlock/releases) 下载 `LanLock-Windows-x64.zip`，解压到固定目录（如 `C:\LanLock`）
+1. 从 [Releases](https://github.com/openclawzhangchong/zhangchong-lanlock/releases) 下载 `LanLock-Windows-x64.zip`，解压到固定目录（如 `C:\LanLock`）
 2. **双击 `LanLock.exe`**，UAC 弹窗点「是」
 3. 弹窗会显示手机访问地址（如 `http://192.168.1.23:51780`），点确定即可
 4. 防火墙、开机自启已自动配置完成，之后每次登录 Windows 都会后台启动
@@ -34,7 +34,7 @@
 
 ### 手机端
 
-- **推荐**：从 [Releases](https://github.com/openclawzhangchong/lanlock/releases) 下载 `LanLock-Android-debug.apk` 安装，打开后自动扫描局域网
+- **推荐**：从 [Releases](https://github.com/openclawzhangchong/zhangchong-lanlock/releases) 下载 `LanLock-Android-debug.apk` 安装，打开后自动扫描局域网
 - 或用浏览器打开电脑的访问地址，使用网页版，无需安装
 
 ## 自行编译
