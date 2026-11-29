@@ -18,7 +18,7 @@ import (
 //go:embed web/index.html
 var webFS embed.FS
 
-const version = "1.1.0"
+const version = "1.1.1"
 
 var (
 	httpPort int = 51780
@@ -56,7 +56,7 @@ func main() {
 		if !acquireServiceMutex() {
 			return
 		}
-		startServer(false)
+		startServer("")
 	case "uninstall":
 		if !isElevated() {
 			_ = elevate("--uninstall")
@@ -100,14 +100,7 @@ func doInstall() {
 		return
 	}
 
-	showMessage("LanLock 安装完成", "已自动完成：\n"+
-		"• 放行防火墙（仅局域网）\n"+
-		"• 设置开机自动启动\n\n"+
-		"手机访问地址：\n"+accessURLs()+"\n\n"+
-		"服务已在后台运行，之后每次登录 Windows 都会自动启动。\n"+
-		"卸载请运行 卸载.bat，或执行：LanLock.exe --uninstall")
-
-	startServer(false)
+	startServer("install")
 }
 
 func doUninstall() {
@@ -118,7 +111,7 @@ func doUninstall() {
 	showMessage("LanLock 已卸载", "已删除防火墙规则和开机自启项。\n\n如果服务仍在运行，请在任务管理器中结束 LanLock.exe。")
 }
 
-func startServer(showReady bool) {
+func startServer(notify string) {
 	ips := localIPs()
 	logf("局域网锁屏服务 v%s 启动，本机名称：%s", version, hostname())
 	for _, ip := range ips {
@@ -147,14 +140,26 @@ func startServer(showReady bool) {
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
+	go func() {
+		if err := srv.Serve(ln); err != nil {
+			logf("HTTP 服务异常退出: %v", err)
+		}
+	}()
 	logf("HTTP 服务已启动，端口 %d，等待手机控制...", httpPort)
-	if showReady {
+
+	switch notify {
+	case "install":
+		showMessage("LanLock 安装完成", "已自动完成：\n"+
+			"• 放行防火墙（仅局域网）\n"+
+			"• 设置开机自动启动\n\n"+
+			"手机访问地址：\n"+accessURLs()+"\n\n"+
+			"服务已在后台运行，之后每次登录 Windows 都会自动启动。\n"+
+			"卸载请运行 卸载.bat，或执行：LanLock.exe --uninstall")
+	case "ready":
 		showMessage("LanLock 已启动", "手机访问地址：\n"+accessURLs())
 	}
 
-	if err := srv.Serve(ln); err != nil {
-		logf("HTTP 服务异常退出: %v", err)
-	}
+	select {}
 }
 
 func logf(format string, args ...interface{}) {
