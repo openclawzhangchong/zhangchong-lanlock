@@ -2,6 +2,8 @@
 
 手机和 Windows 10/11 电脑连同一个 Wi-Fi，手机即可**自动发现**局域网内的电脑，点一下按钮**锁定电脑屏幕**。无需密码，服务端为独立 exe，支持开机自启。
 
+**官网 / 下载页：<https://openclawzhangchong.github.io/lanlock/>**
+
 ## 功能
 
 - 安卓 APP 自动发现局域网可控电脑（UDP 发现 + HTTP 网段扫描双保险）

@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LanLock — 手机一点，锁定 Windows 电脑</title>
+<meta name="description" content="同一 Wi-Fi 下自动发现电脑，一键锁定 Windows 屏幕。单个 exe 双击即装，支持安卓 APP 与网页控制，局域网直连、不经过云端。">
+<meta property="og:title" content="LanLock — 手机一点，锁定 Windows 电脑">
+<meta property="og:description" content="局域网自动发现，一键锁屏。Windows 单 exe 双击即用，安卓 APP + 网页双端控制。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/app-home.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f8cff'/%3E%3Cpath d='M20 30v-6a12 12 0 0 1 24 0v6' stroke='white' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Crect x='16' y='29' width='32' height='23' rx='5' fill='white'/%3E%3Ccircle cx='32' cy='40' r='3.5' fill='%234f8cff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #070b13;
+    --bg-2: #0a101c;
+    --card: rgba(255,255,255,.038);
+    --card-hover: rgba(255,255,255,.06);
+    --text: #eef2ff;
+    --muted: #8f9bb7;
+    --line: rgba(255,255,255,.085);
+    --blue: #4f8cff;
+    --blue-2: #6ea8ff;
+    --red: #ff5c6c;
+    --green: #35d39a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .glow {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(900px 480px at 50% -160px, rgba(79,140,255,.20), transparent 70%),
+      radial-gradient(700px 420px at 88% 8%, rgba(255,92,108,.10), transparent 70%);
+  }
+  main, header, footer { position: relative; z-index: 1; }
+
+  /* ---------- header ---------- */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: blur(16px);
+    background: rgba(7,11,19,.72);
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .nav { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: .3px; }
+  .brand svg { width: 28px; height: 28px; }
+  .nav-links { display: flex; align-items: center; gap: 26px; font-size: 14px; color: var(--muted); }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta {
+    height: 36px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line); border-radius: 9px; color: var(--text); font-size: 13px;
+    background: rgba(255,255,255,.04);
+  }
+  .nav-cta:hover { background: rgba(255,255,255,.09); }
+  @media (max-width: 720px) { .nav-links { display: none; } }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 74px 0 40px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--blue-2);
+    border: 1px solid rgba(79,140,255,.28); background: rgba(79,140,255,.08);
+    padding: 5px 11px; border-radius: 999px; margin-bottom: 20px;
+  }
+  .eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+  h1 { font-size: clamp(38px, 5.4vw, 58px); line-height: 1.12; letter-spacing: -1.2px; font-weight: 900; }
+  h1 .grad {
+    background: linear-gradient(100deg, #6ea8ff 10%, #a8c8ff 45%, #ff8a96 95%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lead { margin-top: 20px; color: var(--muted); font-size: 16px; line-height: 1.85; max-width: 480px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip {
+    font-size: 12px; color: #b9c4dd; padding: 5px 10px; border-radius: 7px;
+    background: rgba(255,255,255,.045); border: 1px solid var(--line);
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .btn {
+    height: 48px; padding: 0 20px; border-radius: 11px; display: inline-flex; align-items: center; gap: 9px;
+    font-size: 14px; font-weight: 700; transition: transform .15s ease, box-shadow .2s ease, background .2s ease;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn svg { width: 17px; height: 17px; }
+  .btn-primary { background: linear-gradient(135deg, #4f8cff, #3569d8); color: #fff; box-shadow: 0 10px 28px rgba(79,140,255,.32); }
+  .btn-primary:hover { box-shadow: 0 14px 34px rgba(79,140,255,.42); }
+  .btn-secondary { background: rgba(255,255,255,.055); color: var(--text); border-color: var(--line); }
+  .btn-secondary:hover { background: rgba(255,255,255,.1); }
+  .meta-line { margin-top: 16px; font-size: 12px; color: #6f7c99; }
+  .meta-line b { color: #a8b4cf; font-weight: 600; }
+
+  .hero-visual { position: relative; height: 540px; }
+  .phone {
+    position: absolute; width: 216px; border-radius: 34px; padding: 8px;
+    background: linear-gradient(160deg, #2a3447, #141b28);
+    border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 30px 60px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.04);
+  }
+  .phone img { width: 100%; display: block; border-radius: 27px; }
+  .phone-a { left: 8px; top: 26px; transform: rotate(-5deg); z-index: 2; }
+  .phone-b { right: 6px; top: 76px; transform: rotate(5deg); z-index: 1; }
+  .float-tag {
+    position: absolute; z-index: 3; font-size: 12px; padding: 7px 12px; border-radius: 9px;
+    background: rgba(18,25,38,.94); border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 8px 20px rgba(0,0,0,.35); color: #cfd9ef; display: flex; align-items: center; gap: 7px;
+  }
+  .float-tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 9px var(--green); }
+  @media (max-width: 720px) { .float-tag { display: none; } }
+  .tag-a { left: 0; top: 2px; }
+  .tag-b { right: 0; bottom: 26px; }
+  .tag-b i { background: var(--red); box-shadow: 0 0 9px var(--red); }
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding-top: 46px; text-align: center; }
+    .lead { margin-left: auto; margin-right: auto; }
+    .chips, .actions { justify-content: center; }
+    .hero-visual { height: 526px; max-width: 480px; margin: 6px auto 0; }
+    .phone { width: 190px; }
+    .phone-a { left: 2%; }
+    .phone-b { right: 2%; }
+  }
+  @media (max-width: 460px) {
+    .hero-visual { height: 462px; }
+    .phone { width: 160px; border-radius: 28px; padding: 6px; }
+    .phone img { border-radius: 22px; }
+    .float-tag { font-size: 11px; padding: 5px 9px; }
+  }
+
+  /* ---------- section ---------- */
+  section { padding: 72px 0; }
+  .section-head { text-align: center; max-width: 660px; margin: 0 auto 42px; }
+  .kicker { font-size: 12px; letter-spacing: 2.4px; color: var(--blue-2); font-weight: 700; text-transform: uppercase; }
+  h2 { font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -.6px; margin-top: 10px; font-weight: 900; }
+  .section-head p { color: var(--muted); margin-top: 12px; font-size: 15px; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feature {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px;
+    transition: background .2s ease, transform .2s ease, border-color .2s ease;
+  }
+  .feature:hover { background: var(--card-hover); transform: translateY(-3px); border-color: rgba(79,140,255,.28); }
+  .ficon {
+    width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+    background: rgba(79,140,255,.13); color: #7fb0ff; margin-bottom: 15px;
+  }
+  .ficon svg { width: 21px; height: 21px; }
+  .feature h3 { font-size: 16px; margin-bottom: 7px; letter-spacing: .2px; }
+  .feature p { color: var(--muted); font-size: 13.5px; line-height: 1.75; }
+  @media (max-width: 900px) { .features { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .features { grid-template-columns: 1fr; } }
+
+  /* ---------- screenshots ---------- */
+  .shots-section { background: linear-gradient(180deg, transparent, rgba(255,255,255,.018) 20%, transparent); }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .shot {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  }
+  .shot .frame-phone {
+    width: 205px; border-radius: 34px; padding: 8px; background: linear-gradient(160deg, #2a3447, #131a26);
+    border: 1px solid rgba(255,255,255,.12); box-shadow: 0 20px 44px rgba(0,0,0,.45);
+  }
+  .shot .frame-phone img { width: 100%; display: block; border-radius: 27px; }
+  .browser {
+    width: 100%; max-width: 268px; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.1);
+    box-shadow: 0 20px 44px rgba(0,0,0,.4); background: #0f1420;
+  }
+  .browser-bar {
+    height: 36px; display: flex; align-items: center; gap: 7px; padding: 0 12px;
+    background: #171e2c; border-bottom: 1px solid rgba(255,255,255,.07);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+  .url {
+    margin-left: 10px; flex: 1; height: 22px; border-radius: 6px; background: rgba(255,255,255,.06);
+    display: flex; align-items: center; padding: 0 10px; font-size: 11px; color: #93a0bb;
+  }
+  .browser img { width: 100%; height: 470px; object-fit: cover; object-position: top; display: block; }
+  .shot-cap { margin-top: 16px; text-align: center; }
+  .shot-cap b { font-size: 14px; display: block; }
+  .shot-cap span { font-size: 12px; color: var(--muted); }
+  @media (max-width: 900px) {
+    .shots { grid-template-columns: 1fr; }
+    .shot .frame-phone { width: 230px; }
+    .browser { max-width: 320px; }
+    .browser img { height: 560px; }
+  }
+
+  /* ---------- steps ---------- */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: step; }
+  .step {
+    position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 26px 22px;
+  }
+  .step::before {
+    counter-increment: step; content: "0" counter(step);
+    font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--blue-2);
+    display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center;
+    border-radius: 10px; background: rgba(79,140,255,.12); margin-bottom: 14px;
+  }
+  .step h3 { font-size: 15.5px; margin-bottom: 8px; }
+  .step p { color: var(--muted); font-size: 13.5px; }
+  @media (max-width: 800px) { .steps { grid-template-columns: 1fr; } }
+
+  /* ---------- download ---------- */
+  .downloads { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .dl {
+    position: relative; overflow: hidden; border-radius: 20px; padding: 28px;
+    background: linear-gradient(165deg, rgba(79,140,255,.14), rgba(255,255,255,.035) 55%);
+    border: 1px solid rgba(79,140,255,.24);
+  }
+  .dl.android { background: linear-gradient(165deg, rgba(53,211,154,.12), rgba(255,255,255,.035) 55%); border-color: rgba(53,211,154,.22); }
+  .dl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .dl-os { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+  .dl-os svg { width: 24px; height: 24px; }
+  .ver { font-size: 11px; color: #a9b6d1; border: 1px solid var(--line); padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.18); }
+  .dl-file { margin-top: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #d6e0f5; word-break: break-all; }
+  .dl-spec { margin-top: 7px; color: var(--muted); font-size: 12.5px; }
+  .dl-btn {
+    margin-top: 20px; width: 100%; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(135deg, #4f8cff, #3569d8); color: #fff; font-weight: 700; font-size: 14px;
+    box-shadow: 0 8px 22px rgba(79,140,255,.28);
+  }
+  .dl.android .dl-btn { background: linear-gradient(135deg, #2fc08c, #1f9d72); box-shadow: 0 8px 22px rgba(53,211,154,.22); }
+  .dl-btn:hover { filter: brightness(1.08); }
+  .dl-note { margin-top: 12px; font-size: 11.5px; color: #71809d; line-height: 1.7; }
+  .all-rel { text-align: center; margin-top: 22px; font-size: 13px; color: var(--muted); }
+  .all-rel a { color: var(--blue-2); border-bottom: 1px dashed rgba(110,168,255,.4); }
+  @media (max-width: 800px) { .downloads { grid-template-columns: 1fr; } }
+
+  /* ---------- install / faq ---------- */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+  .box h3 { font-size: 15px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .box ol { padding-left: 18px; color: var(--muted); font-size: 13.5px; line-height: 1.9; }
+  .box ol li::marker { color: var(--blue-2); font-weight: 700; }
+  .box li b { color: #d7e1f6; font-weight: 600; }
+  @media (max-width: 800px) { .two-col { grid-template-columns: 1fr; } }
+
+
+  .shot img { cursor: zoom-in; }
+  .lightbox {
+    position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
+    background: rgba(4,7,12,.94); backdrop-filter: blur(10px); padding: 24px; cursor: zoom-out;
+  }
+  .lightbox.on { display: flex; }
+  .lightbox img { max-width: min(92vw, 520px); max-height: 88vh; border-radius: 14px; box-shadow: 0 30px 80px #000; cursor: default; }
+  .lb-close {
+    position: absolute; top: 18px; right: 20px; width: 42px; height: 42px; border-radius: 50%;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); color: #fff;
+    font-size: 24px; line-height: 1; cursor: pointer;
+  }
+  .lb-close:hover { background: rgba(255,255,255,.18); }
+  .notice {
+    margin-top: 18px; display: flex; gap: 12px; padding: 16px 18px; border-radius: 12px;
+    background: rgba(255,92,108,.07); border: 1px solid rgba(255,92,108,.2);
+    color: #d9b3b8; font-size: 13px; line-height: 1.75;
+  }
+  .notice svg { flex: 0 0 18px; width: 18px; height: 18px; color: var(--red); margin-top: 2px; }
+
+  details {
+    border-bottom: 1px solid var(--line); padding: 16px 2px; color: #cbd5e9; font-size: 14px;
+  }
+  details summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; font-weight: 600; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "+"; color: var(--blue-2); font-size: 18px; line-height: 1; }
+  details[open] summary::after { content: "−"; }
+  details p { color: var(--muted); font-size: 13.5px; padding-top: 10px; line-height: 1.8; }
+
+  footer { border-top: 1px solid rgba(255,255,255,.07); padding: 34px 0 46px; color: #6d7a96; font-size: 12.5px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .foot-links { display: flex; gap: 20px; }
+  .foot-links a:hover { color: var(--text); }
+
+</style>
+</head>
+<body>
+<div class="glow"></div>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#4f8cff"/>
+        <path d="M20 30v-6a12 12 0 0 1 24 0v6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <rect x="16" y="29" width="32" height="23" rx="5" fill="#fff"/>
+        <circle cx="32" cy="40" r="3.5" fill="#4f8cff"/>
+      </svg>
+      LanLock
+    </a>
+    <nav class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#shots">界面</a>
+      <a href="#download">下载</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <a class="nav-cta" href="https://github.com/openclawzhangchong/lanlock" target="_blank" rel="noopener">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <div class="eyebrow"><i></i> Windows 10 / 11 · 局域网直连</div>
+        <h1>手机一点，<br><span class="grad">电脑锁屏</span></h1>
+        <p class="lead">同一 Wi-Fi 下自动发现电脑，点一下按钮立刻锁定 Windows 屏幕。不经过云端，不需要账号，不留任何外网依赖。</p>
+        <div class="chips">
+          <span class="chip">Windows 10/11 64 位</span>
+          <span class="chip">Android 5.0+</span>
+          <span class="chip">单文件 exe</span>
+          <span class="chip">网页版免安装</span>
+        </div>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/openclawzhangchong/lanlock/releases/latest/download/LanLock-Windows-x64.zip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            下载 Windows 服务端
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/openclawzhangchong/lanlock/releases/latest/download/LanLock-Android-debug.apk">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+            下载安卓客户端
+          </a>
+        </div>
+        <div class="meta-line">最新版 <b>v1.1.1</b> · 服务端 2.1 MB · 客户端 23 KB · <a href="https://github.com/openclawzhangchong/lanlock/releases" target="_blank" rel="noopener" style="color:#8fb8ff">全部版本</a></div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="float-tag tag-a"><i></i> 自动发现 2 台电脑</div>
+        <div class="phone phone-a"><img src="assets/app-home.png" alt="LanLock 安卓 APP 界面：扫描到两台电脑"></div>
+        <div class="phone phone-b"><img src="assets/app-lock.png" alt="LanLock 安卓 APP 锁定成功提示"></div>
+        <div class="float-tag tag-b"><i></i> 已发送锁定指令</div>
+      </div>
+    </section>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="kicker">Features</div>
+        <h2>该有的都有，不该有的都没有</h2>
+        <p>为「临时离开电脑，随手锁一下」这个场景做减法：不登录、不上云、不装驱动。</p>
+      </div>
+      <div class="features">
+        <div class="feature reveal">
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></div>
+          <h3>局域网自动发现</h3>
+          <p>UDP 广播 + 254 个地址并发探测双保险，打开 APP 就能看到同网段所有安装了服务端的电脑，不用手动记 IP。</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none"/></svg></div>
+          <h3>一键锁屏</h3>
+          <p>调用 Windows 原生 <code>LockWorkStation</code>，效果等同按下 <b>Win + L</b>，立即锁屏，不关机、不睡眠。</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z"/></svg></div>
+          <h3>双击即装</h3>
+          <p>单个 exe，双击后自动申请管理员权限、放行防火墙、写入开机自启并开始运行，不需要命令行和配置文件。</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="4" width="19" height="14" rx="2"/><line x1="2.5" y1="8" x2="21.5" y2="8"/><circle cx="5.5" cy="6" r=".8" fill="currentColor" stroke="none"/><circle cx="8" cy="6" r=".8" fill="currentColor" stroke="none"/><path d="M5 21h14"/></svg></div>
+          <h3>网页版兜底</h3>
+          <p>手机不想装 APP？浏览器打开电脑地址就能用，同样自动扫描、一键锁定，还能添加到主屏幕。</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3 4.5 6v6c0 4.5 3.2 7.7 7.5 9 4.3-1.3 7.5-4.5 7.5-9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <h3>纯局域网，不上云</h3>
+          <p>手机与电脑直接通信，没有中转服务器、没有账号体系、没有遥测。断网也能用，只要路由器还在。</p>
+        </div>
+        <div class="feature reveal">
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 17V9"/><path d="M9 17V5"/><path d="M14 17v-6"/><path d="M19 17V8"/><line x1="2.5" y1="20" x2="21.5" y2="20"/></svg></div>
+          <h3>轻量常驻</h3>
+          <p>服务端约 4.9 MB，登录后静默后台运行，不占托盘、不弹窗；单实例互斥，不会重复启动。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="shots" class="shots-section">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="kicker">Screenshots</div>
+        <h2>界面长这样</h2>
+        <p>安卓 APP 与网页版同一套逻辑：自动扫描、卡片列表、红色锁定按钮。</p>
+      </div>
+      <div class="shots">
+        <div class="shot reveal">
+          <div class="frame-phone"><img src="assets/app-home.png" alt="安卓 APP 扫描结果界面"></div>
+          <div class="shot-cap"><b>安卓 APP · 自动发现</b><span>打开即扫描，同网段电脑一目了然</span></div>
+        </div>
+        <div class="shot reveal">
+          <div class="frame-phone"><img src="assets/app-lock.png" alt="安卓 APP 锁定成功提示"></div>
+          <div class="shot-cap"><b>安卓 APP · 一键锁定</b><span>点击后立即发送指令并提示结果</span></div>
+        </div>
+        <div class="shot reveal">
+          <div class="browser">
+            <div class="browser-bar">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <div class="url">http://192.168.1.23:51780</div>
+            </div>
+            <img src="assets/web-ui.png" alt="LanLock 网页版控制界面">
+          </div>
+          <div class="shot-cap"><b>网页版 · 免安装</b><span>手机浏览器直接打开电脑地址，功能与 APP 一致</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="kicker">How it works</div>
+        <h2>三步，十秒钟</h2>
+        <p>电脑装一次，手机随手用。</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><h3>电脑双击 exe</h3><p>自动完成 UAC 提权、防火墙放行、开机自启，并弹窗告诉你手机访问地址。</p></div>
+        <div class="step reveal"><h3>手机连同一 Wi-Fi</h3><p>安装 APK 打开即自动扫描；或用浏览器打开弹窗里的地址。</p></div>
+        <div class="step reveal"><h3>点「锁定」</h3><p>电脑立即锁屏，和按下 Win + L 一样，不影响正在运行的程序。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="kicker">Download</div>
+        <h2>下载</h2>
+        <p>服务端与客户端都从 GitHub Releases 直接下载，无第三方网盘。</p>
+      </div>
+      <div class="downloads">
+        <div class="dl reveal">
+          <div class="dl-top">
+            <div class="dl-os">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.2 4.5v7H3v-6Zm0 13.9 7.2 1v-6.9H3v5.9Zm8.4 1.2L21.5 22V12.6h-10.1v7.9Zm0-15.2v7h10.1V2L11.4 3.4Z"/></svg>
+              Windows 服务端
+            </div>
+            <span class="ver">v1.1.1</span>
+          </div>
+          <div class="dl-file">LanLock-Windows-x64.zip</div>
+          <div class="dl-spec">Windows 10 / 11 · 64 位 · 2.1 MB · 解压后单个 exe</div>
+          <a class="dl-btn" href="https://github.com/openclawzhangchong/lanlock/releases/latest/download/LanLock-Windows-x64.zip">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            下载服务端
+          </a>
+          <div class="dl-note">双击 LanLock.exe 即自动放行防火墙并设置开机自启；卸载运行 卸载.bat。</div>
+        </div>
+
+        <div class="dl android reveal">
+          <div class="dl-top">
+            <div class="dl-os">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.3 5.2 6.2 3.3a.5.5 0 0 1 .9-.5l1.1 1.9A7.7 7.7 0 0 1 12 4c1.3 0 2.6.3 3.8.7l1.1-1.9a.5.5 0 0 1 .9.5l-1.1 1.9A6.2 6.2 0 0 1 20 10H4a6.2 6.2 0 0 1 3.3-4.8ZM8 7.6a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm8 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8ZM4 11h16v7.5A2.5 2.5 0 0 1 17.5 21h-11A2.5 2.5 0 0 1 4 18.5V11Zm-2 .5a1.2 1.2 0 0 1 1.2 1.2v5.1a1.2 1.2 0 0 1-2.4 0v-5.1A1.2 1.2 0 0 1 2 11.5Zm20 0a1.2 1.2 0 0 1 1.2 1.2v5.1a1.2 1.2 0 0 1-2.4 0v-5.1a1.2 1.2 0 0 1 1.2-1.2ZM8 21.5v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H8Zm10.4 0v1.3a1.2 1.2 0 0 1-2.4 0v-1.3h2.4Z"/></svg>
+              安卓客户端
+            </div>
+            <span class="ver">v1.1</span>
+          </div>
+          <div class="dl-file">LanLock-Android-debug.apk</div>
+          <div class="dl-spec">Android 5.0+ · 23 KB · debug 签名，可直接安装</div>
+          <a class="dl-btn" href="https://github.com/openclawzhangchong/lanlock/releases/latest/download/LanLock-Android-debug.apk">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            下载客户端
+          </a>
+          <div class="dl-note">安装时如提示「未知来源」，在系统设置里允许浏览器/文件管理器安装即可。</div>
+        </div>
+      </div>
+      <div class="all-rel">需要旧版本或查看更新说明？<a href="https://github.com/openclawzhangchong/lanlock/releases" target="_blank" rel="noopener">前往 GitHub Releases →</a></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="kicker">Getting started</div>
+        <h2>安装说明</h2>
+      </div>
+      <div class="two-col">
+        <div class="box reveal">
+          <h3>Windows 端</h3>
+          <ol>
+            <li>下载 zip，解压到固定目录，例如 <b>C:\LanLock</b></li>
+            <li>双击 <b>LanLock.exe</b>，UAC 弹窗点「是」</li>
+            <li>弹窗会直接显示手机访问地址，例如 <b>http://192.168.1.23:51780</b></li>
+            <li>点确定后服务在后台运行，以后开机自动启动</li>
+            <li>卸载：双击 <b>卸载.bat</b>，或执行 <b>LanLock.exe --uninstall</b></li>
+          </ol>
+        </div>
+        <div class="box reveal">
+          <h3>手机端</h3>
+          <ol>
+            <li>手机连接与电脑<b>同一个 Wi-Fi</b></li>
+            <li>安装 APK，打开后自动扫描局域网</li>
+            <li>在电脑卡片上点 <b>锁定</b>，屏幕立即锁定</li>
+            <li>没有安装 APP？浏览器打开电脑地址即可使用网页版</li>
+            <li>建议把网页「添加到主屏幕」，下次一键打开</li>
+          </ol>
+        </div>
+      </div>
+      <div class="notice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+        <div><b>安全提示：</b>当前版本未启用密码验证，同一局域网内任何设备都可以锁定电脑。请只在家庭、个人办公室等可信网络中使用；公司网络请先确认合规要求。</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="kicker">FAQ</div>
+        <h2>常见问题</h2>
+      </div>
+      <div class="reveal">
+        <details>
+          <summary>手机扫描不到电脑怎么办？</summary>
+          <p>先确认手机和电脑在同一网段（例如都是 192.168.1.x）。安装时防火墙规则应已自动添加；如果手动改过网络，可重新双击一次 LanLock.exe。还要关闭路由器的「AP 隔离 / 访客网络隔离」。仍不行时，在 APP 里手动输入电脑 IP 添加。</p>
+        </details>
+        <details>
+          <summary>需要联网或注册账号吗？</summary>
+          <p>不需要。手机与电脑通过局域网直接通信，没有云端中转、没有账号、没有遥测。只要路由器正常工作，即使宽带断网也能锁屏。</p>
+        </details>
+        <details>
+          <summary>支持 Windows 11 吗？</summary>
+          <p>支持。服务端是 64 位 exe，适用于 Windows 10 / 11；锁屏调用系统原生 API，不依赖第三方组件。</p>
+        </details>
+        <details>
+          <summary>为什么锁屏没反应？</summary>
+          <p>电脑必须处于「已登录的桌面」状态。锁屏等价于 Win + L，登录界面、休眠或关机状态下没有意义；远程桌面断开后需要回到本机会话。可查看 exe 同目录的 lanlock.log 是否有锁屏记录。</p>
+        </details>
+        <details>
+          <summary>为什么 APK 是 debug 版？</summary>
+          <p>当前为自用/内测构建，使用 Android debug 签名，可以直接安装。正式上架应用商店需要 release 签名与隐私合规材料，可自行用源码构建。</p>
+        </details>
+        <details>
+          <summary>端口可以改吗？</summary>
+          <p>可以。设置环境变量 LANLOCK_HTTP_PORT / LANLOCK_UDP_PORT 后启动 exe；如果改了 HTTP 端口，需要同步修改网页里的端口并重新编译。默认 TCP 51780、UDP 51777。</p>
+        </details>
+        <details>
+          <summary>代码在哪里？可以自己编译吗？</summary>
+          <p>全部开源在 <a href="https://github.com/openclawzhangchong/lanlock" target="_blank" rel="noopener" style="color:#8fb8ff">GitHub 仓库</a>：Windows 端是 Go，安卓端是 Java + Gradle。README 里有完整编译命令。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>© 2026 LanLock · 局域网锁屏工具 · 仅供个人可信网络使用</div>
+    <div class="foot-links">
+      <a href="https://github.com/openclawzhangchong/lanlock" target="_blank" rel="noopener">源码</a>
+      <a href="https://github.com/openclawzhangchong/lanlock/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/openclawzhangchong/lanlock/issues" target="_blank" rel="noopener">反馈</a>
+    </div>
+  </div>
+</footer>
+
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="界面大图">
+  <button class="lb-close" aria-label="关闭">×</button>
+  <img id="lb-img" alt="界面大图">
+</div>
+<script>
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lb-img');
+  function closeLb() { lb.classList.remove('on'); document.body.style.overflow = ''; }
+  document.querySelectorAll('.shot img').forEach((img) => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src; lbImg.alt = img.alt;
+      lb.classList.add('on'); document.body.style.overflow = 'hidden';
+    });
+  });
+  lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
+  document.querySelector('.lb-close').addEventListener('click', closeLb);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
+</script>
+</body>
+</html>
