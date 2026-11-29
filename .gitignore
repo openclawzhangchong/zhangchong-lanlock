@@ -1,0 +1,14 @@
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+
+# Go / Windows
+windows/lanlock.log
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">局域网锁屏</string>
+    <string name="title">局域网锁屏控制</string>
+    <string name="tip">手机与电脑连接同一个 Wi-Fi，自动发现后点击「锁定」</string>
+    <string name="scan">重新扫描</string>
+    <string name="add">添加</string>
+    <string name="manual_hint">手动输入电脑 IP，如 192.168.1.23</string>
+    <string name="scanning">正在扫描局域网…</string>
+    <string name="empty">还没有发现电脑，请确认电脑端服务已启动</string>
+    <string name="lock">锁定</string>
+    <string name="sending">发送中</string>
+    <string name="locked">已发送锁定指令</string>
+    <string name="lock_failed">发送失败，请确认电脑在线且服务正在运行</string>
+    <string name="added">已添加</string>
+    <string name="not_found">没有找到该电脑，请检查 IP 和防火墙</string>
+    <string name="bad_ip">请输入正确的 IP 地址</string>
+    <string name="done">扫描完成，发现 %1$d 台电脑</string>
+</resources>
