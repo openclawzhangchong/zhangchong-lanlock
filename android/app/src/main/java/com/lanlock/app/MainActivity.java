@@ -1,7 +1,12 @@
 package com.lanlock.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -11,6 +16,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -45,6 +51,18 @@ public class MainActivity extends Activity {
     private static final int HTTP_PORT = 51780;
     private static final int UDP_PORT = 51777;
 
+    // 下载地址集中在这里，换仓库只改一行
+    private static final String REPO = "openclawzhangchong/zhangchong-lanlock";
+    private static final String APK_URL = "https://github.com/" + REPO + "/releases/latest/download/LanLock-Android-debug.apk";
+    private static final String EXE_URL = "https://github.com/" + REPO + "/releases/latest/download/LanLock-Windows-x64.zip";
+    private static final String SITE_URL = "https://openclawzhangchong.github.io/zhangchong-lanlock/";
+    private static final String API_LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
+
+    private static final int MENU_UPDATE = 1;
+    private static final int MENU_EXE = 2;
+    private static final int MENU_APK = 3;
+    private static final int MENU_SITE = 4;
+
     private final Map<String, Device> devices = Collections.synchronizedMap(new LinkedHashMap<>());
     private final ExecutorService orchestrator = Executors.newSingleThreadExecutor();
     private final ExecutorService workers = Executors.newFixedThreadPool(48);
@@ -76,6 +94,7 @@ public class MainActivity extends Activity {
 
         findViewById(R.id.scanButton).setOnClickListener(v -> discover());
         findViewById(R.id.addButton).setOnClickListener(v -> addManual());
+        findViewById(R.id.menuButton).setOnClickListener(this::showMenu);
 
         render();
         discover();
@@ -241,18 +260,39 @@ public class MainActivity extends Activity {
         if (d != null && validIp(d.ip)) devices.put(d.ip, d);
     }
 
+    // 锁定无需确认，直接执行
     private void lockDevice(String ip, Button button) {
+        sendCommand(ip, "lock", button);
+    }
+
+    private void confirmPower(String ip, String name, String act, Button button) {
+        boolean reboot = "reboot".equals(act);
+        new AlertDialog.Builder(this)
+                .setTitle(reboot ? R.string.confirm_reboot_title : R.string.confirm_shutdown_title)
+                .setMessage(getString(reboot ? R.string.confirm_reboot_msg : R.string.confirm_shutdown_msg, name))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.confirm, (d, w) -> sendCommand(ip, act, button))
+                .show();
+    }
+
+    private void sendCommand(String ip, String act, Button button) {
+        final int labelRes = "lock".equals(act) ? R.string.lock
+                : ("reboot".equals(act) ? R.string.reboot : R.string.shutdown);
+        final int doneRes = "lock".equals(act) ? R.string.locked
+                : ("reboot".equals(act) ? R.string.reboot_sent : R.string.shutdown_sent);
+        final int failRes = "lock".equals(act) ? R.string.lock_failed : R.string.power_failed;
+
         button.setEnabled(false);
         button.setText(R.string.sending);
         workers.execute(() -> {
             boolean ok = false;
             HttpURLConnection conn = null;
             try {
-                URL url = new URL("http://" + ip + ":" + HTTP_PORT + "/api/lock");
+                URL url = new URL("http://" + ip + ":" + HTTP_PORT + "/api/" + act);
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");
                 conn.setConnectTimeout(1500);
-                conn.setReadTimeout(1500);
+                conn.setReadTimeout(2500);
                 ok = conn.getResponseCode() == HttpURLConnection.HTTP_OK;
             } catch (Exception ignored) {
             } finally {
@@ -261,8 +301,8 @@ public class MainActivity extends Activity {
             final boolean result = ok;
             main.post(() -> {
                 button.setEnabled(true);
-                button.setText(R.string.lock);
-                toast(result ? getString(R.string.locked) : getString(R.string.lock_failed));
+                button.setText(labelRes);
+                toast(getString(result ? doneRes : failRes));
             });
         });
     }
@@ -286,8 +326,16 @@ public class MainActivity extends Activity {
             View card = LayoutInflater.from(this).inflate(R.layout.device_item, deviceList, false);
             ((TextView) card.findViewById(R.id.deviceName)).setText(d.name);
             ((TextView) card.findViewById(R.id.deviceIp)).setText(d.ip + ":" + HTTP_PORT);
+
             Button lock = card.findViewById(R.id.lockButton);
             lock.setOnClickListener(v -> lockDevice(d.ip, lock));
+
+            Button reboot = card.findViewById(R.id.rebootButton);
+            reboot.setOnClickListener(v -> confirmPower(d.ip, d.name, "reboot", reboot));
+
+            Button shutdown = card.findViewById(R.id.shutdownButton);
+            shutdown.setOnClickListener(v -> confirmPower(d.ip, d.name, "shutdown", shutdown));
+
             deviceList.addView(card);
         }
     }
@@ -346,6 +394,141 @@ public class MainActivity extends Activity {
         int n;
         while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
         return out.toString(StandardCharsets.UTF_8.name());
+    }
+
+    // ---------------- 菜单：检查更新 / 下载地址 ----------------
+
+    private void showMenu(View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.getMenu().add(0, MENU_UPDATE, 0, R.string.menu_update);
+        popup.getMenu().add(0, MENU_EXE, 1, R.string.menu_exe);
+        popup.getMenu().add(0, MENU_APK, 2, R.string.menu_apk);
+        popup.getMenu().add(0, MENU_SITE, 3, R.string.menu_site);
+        popup.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case MENU_UPDATE:
+                    checkUpdate();
+                    return true;
+                case MENU_EXE:
+                    showLinkDialog(R.string.menu_exe, EXE_URL, R.string.copied_exe);
+                    return true;
+                case MENU_APK:
+                    showLinkDialog(R.string.menu_apk, APK_URL, R.string.copied_apk);
+                    return true;
+                case MENU_SITE:
+                    openUrl(SITE_URL);
+                    return true;
+                default:
+                    return false;
+            }
+        });
+        popup.show();
+    }
+
+    // 把下载地址完整显示出来，可复制、可直接用浏览器打开
+    private void showLinkDialog(int titleRes, String url, int copiedRes) {
+        new AlertDialog.Builder(this)
+                .setTitle(titleRes)
+                .setMessage(url)
+                .setNeutralButton(R.string.copy, (d, w) -> copyText(url, copiedRes))
+                .setPositiveButton(R.string.open_link, (d, w) -> openUrl(url))
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private void copyText(String text, int msgRes) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("LanLock", text));
+        toast(getString(msgRes));
+    }
+
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            toast(getString(R.string.no_browser));
+        }
+    }
+
+    private String currentVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "0";
+        }
+    }
+
+    private void checkUpdate() {
+        toast(getString(R.string.checking_update));
+        workers.execute(() -> {
+            String tag = null;
+            String apk = APK_URL;
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(API_LATEST).openConnection();
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                conn.setRequestProperty("User-Agent", "LanLock-Android");
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                if (conn.getResponseCode() == HttpURLConnection.HTTP_OK) {
+                    JSONObject obj = new JSONObject(readAll(conn.getInputStream()));
+                    tag = obj.optString("tag_name", "");
+                    JSONArray assets = obj.optJSONArray("assets");
+                    if (assets != null) {
+                        for (int i = 0; i < assets.length(); i++) {
+                            JSONObject a = assets.optJSONObject(i);
+                            if (a != null && "LanLock-Android-debug.apk".equals(a.optString("name"))) {
+                                apk = a.optString("browser_download_url", APK_URL);
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+
+            final String latestTag = tag;
+            final String downloadUrl = apk;
+            main.post(() -> {
+                String cur = currentVersion();
+                if (latestTag == null || latestTag.isEmpty()) {
+                    toast(getString(R.string.update_failed));
+                    return;
+                }
+                if (compareVersion(latestTag, cur) <= 0) {
+                    toast(getString(R.string.update_latest, cur));
+                    return;
+                }
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.update_title)
+                        .setMessage(getString(R.string.update_msg, cur, latestTag))
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.update_now, (d, w) -> openUrl(downloadUrl))
+                        .show();
+            });
+        });
+    }
+
+    // 比较 "v1.3.0" 与 "1.3" 这类版本号
+    private static int compareVersion(String a, String b) {
+        String[] x = a.replaceAll("[^0-9.]", "").split("\\.");
+        String[] y = b.replaceAll("[^0-9.]", "").split("\\.");
+        int n = Math.max(x.length, y.length);
+        for (int i = 0; i < n; i++) {
+            int va = i < x.length ? parseIntSafe(x[i]) : 0;
+            int vb = i < y.length ? parseIntSafe(y[i]) : 0;
+            if (va != vb) return va > vb ? 1 : -1;
+        }
+        return 0;
+    }
+
+    private static int parseIntSafe(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private void toast(String msg) {

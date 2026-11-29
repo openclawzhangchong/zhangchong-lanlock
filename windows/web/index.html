@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0f1420">
-<title>局域网锁屏控制</title>
+<title>局域网电脑控制</title>
 <style>
   :root {
     --bg: #0f1420;
@@ -64,9 +64,11 @@
   .list { display: flex; flex-direction: column; gap: 12px; }
   .card {
     background: var(--card); border: 1px solid rgba(255,255,255,.07);
-    border-radius: 18px; padding: 16px; display: flex; align-items: center; gap: 14px;
+    border-radius: 18px; padding: 14px 16px 16px;
+    display: flex; flex-direction: column; gap: 12px;
     box-shadow: 0 8px 24px rgba(0,0,0,.18);
   }
+  .card-top { display: flex; align-items: center; gap: 14px; }
   .icon {
     width: 46px; height: 46px; flex: 0 0 46px; border-radius: 13px;
     background: linear-gradient(145deg, #2b4a7d, #1c3054);
@@ -76,10 +78,11 @@
   .name { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { margin-top: 4px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: middle; }
-  .lock-btn {
-    flex: 0 0 auto; height: 44px; padding: 0 16px; color: #fff;
-    background: linear-gradient(135deg, #ff6a78, #e63d55);
-  }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .act { height: 42px; color: #fff; font-size: 14px; border-radius: 11px; }
+  .act-lock { background: linear-gradient(135deg, #4f8cff, #3560c9); }
+  .act-reboot { background: linear-gradient(135deg, #f0a53f, #cf7d1f); }
+  .act-shutdown { background: linear-gradient(135deg, #ff6a78, #e63d55); }
   .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 34px 12px; border: 1px dashed rgba(255,255,255,.12); border-radius: 18px; line-height: 1.8; }
   footer { margin-top: 26px; text-align: center; color: #64708d; font-size: 11px; line-height: 1.8; }
   #toast {
@@ -94,8 +97,8 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>局域网锁屏控制</h1>
-    <div class="sub">手机与电脑连接同一 Wi-Fi / 局域网<br>自动发现电脑，一键锁定屏幕</div>
+    <h1>局域网电脑控制</h1>
+    <div class="sub">手机与电脑连接同一 Wi-Fi / 局域网<br>自动发现电脑，一键锁定 / 重启 / 关机</div>
   </header>
 
   <div class="panel">
@@ -193,18 +196,25 @@ function render() {
   }
   list.innerHTML = keys.map(ip => {
     const d = devices[ip];
-    const lockAt = d.lastLock ? ' · 上次锁定 ' + d.lastLock : '';
+    const note = d.lastAction ? ' · ' + d.lastAction : (d.lastLock ? ' · 上次锁定 ' + d.lastLock : '');
+    const safeIp = escapeHtml(ip);
     return '<div class="card">' +
-      '<div class="icon">🖥️</div>' +
-      '<div class="info">' +
-        '<div class="name"><span class="dot"></span>' + escapeHtml(d.name || ip) + '</div>' +
-        '<div class="meta">' + escapeHtml(ip) + ':' + PORT + lockAt + '</div>' +
+      '<div class="card-top">' +
+        '<div class="icon">🖥️</div>' +
+        '<div class="info">' +
+          '<div class="name"><span class="dot"></span>' + escapeHtml(d.name || ip) + '</div>' +
+          '<div class="meta">' + safeIp + ':' + PORT + note + '</div>' +
+        '</div>' +
       '</div>' +
-      '<button class="lock-btn" data-ip="' + escapeHtml(ip) + '">锁定</button>' +
+      '<div class="actions">' +
+        '<button class="act act-lock" data-ip="' + safeIp + '" data-act="lock">锁定</button>' +
+        '<button class="act act-reboot" data-ip="' + safeIp + '" data-act="reboot">重启</button>' +
+        '<button class="act act-shutdown" data-ip="' + safeIp + '" data-act="shutdown">关机</button>' +
+      '</div>' +
     '</div>';
   }).join('');
-  list.querySelectorAll('.lock-btn').forEach(btn => {
-    btn.addEventListener('click', () => lock(btn.dataset.ip, btn));
+  list.querySelectorAll('.act').forEach(btn => {
+    btn.addEventListener('click', () => run(btn.dataset.ip, btn.dataset.act, btn));
   });
 }
 
@@ -281,20 +291,41 @@ async function addManual() {
   }
 }
 
-async function lock(ip, btn) {
+const ACTIONS = {
+  lock: { label: '锁定', path: '/api/lock', done: '锁定指令已发送到 ' },
+  reboot: { label: '重启', path: '/api/reboot', done: '重启指令已发送，电脑将在 2 秒后重启' },
+  shutdown: { label: '关机', path: '/api/shutdown', done: '关机指令已发送，电脑将在 2 秒后关机' }
+};
+
+async function run(ip, act, btn) {
+  const conf = ACTIONS[act];
+  if (!conf) return;
+  const name = (devices[ip] && devices[ip].name) || ip;
+
+  if (act !== 'lock') {
+    const tip = act === 'reboot'
+      ? '确定要重启「' + name + '」吗？\n电脑会立即重启，未保存的文件可能丢失。'
+      : '确定要关闭「' + name + '」吗？\n电脑会立即关机，未保存的文件可能丢失。';
+    if (!confirm(tip)) return;
+  }
+
   const original = btn.textContent;
   btn.disabled = true;
   btn.textContent = '发送中';
   try {
-    const res = await fetch('http://' + ip + ':' + PORT + '/api/lock', { method: 'POST' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    devices[ip].lastLock = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    const res = await fetch('http://' + ip + ':' + PORT + conf.path, { method: 'POST' });
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    devices[ip].lastAction = '上次' + conf.label + ' ' + now;
     save(); render();
-    toast('锁定指令已发送到 ' + (devices[ip].name || ip));
+    toast(act === 'lock' ? conf.done + name : conf.done);
   } catch (e) {
     btn.disabled = false;
     btn.textContent = original;
-    toast('发送失败，请确认电脑在线且服务端正在运行');
+    const msg = e && e.message && e.message !== 'Failed to fetch' ? '发送失败：' + e.message : '发送失败，请确认电脑在线且服务端正在运行';
+    toast(msg);
   }
 }
 

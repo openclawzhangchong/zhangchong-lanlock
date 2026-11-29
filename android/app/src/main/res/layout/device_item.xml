@@ -2,16 +2,14 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
+    android:orientation="vertical"
     android:background="#FF1B2233"
     android:padding="14dp"
     android:layout_marginBottom="10dp">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
         android:orientation="vertical">
 
         <TextView
@@ -35,13 +33,43 @@
             android:ellipsize="end" />
     </LinearLayout>
 
-    <Button
-        android:id="@+id/lockButton"
-        android:layout_width="wrap_content"
-        android:layout_height="44dp"
-        android:text="@string/lock"
-        android:textColor="#FFFFFFFF"
-        android:backgroundTint="#FFE63D55"
-        android:layout_marginStart="10dp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingTop="10dp">
+
+        <Button
+            android:id="@+id/lockButton"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:text="@string/lock"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp"
+            android:backgroundTint="#FF3560C9" />
+
+        <Button
+            android:id="@+id/rebootButton"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="@string/reboot"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp"
+            android:backgroundTint="#FFCF7D1F" />
+
+        <Button
+            android:id="@+id/shutdownButton"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="@string/shutdown"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp"
+            android:backgroundTint="#FFE63D55" />
+    </LinearLayout>
 
 </LinearLayout>

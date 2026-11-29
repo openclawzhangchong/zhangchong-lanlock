@@ -18,7 +18,7 @@ import (
 //go:embed web/index.html
 var webFS embed.FS
 
-const version = "1.2.0"
+const version = "1.3.0"
 
 var (
 	httpPort int = 51780
@@ -134,6 +134,8 @@ func startServer(notify string) {
 	mux.HandleFunc("/", indexHandler)
 	mux.HandleFunc("/api/info", infoHandler)
 	mux.HandleFunc("/api/lock", lockHandler)
+	mux.HandleFunc("/api/shutdown", powerHandler("shutdown"))
+	mux.HandleFunc("/api/reboot", powerHandler("reboot"))
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 
 	srv := &http.Server{
@@ -315,8 +317,13 @@ func setCORS(w http.ResponseWriter) {
 }
 
 func writeJSON(w http.ResponseWriter, v interface{}) {
+	writeJSONStatus(w, http.StatusOK, v)
+}
+
+func writeJSONStatus(w http.ResponseWriter, code int, v interface{}) {
 	setCORS(w)
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
 }
 
@@ -351,12 +358,47 @@ func lockHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := lockWorkstation(); err != nil {
 		logf("锁屏指令执行失败: %v", err)
-		writeJSON(w, map[string]interface{}{"ok": false, "error": err.Error()})
+		writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"ok": false, "error": err.Error()})
 		return
 	}
 	lastLock = time.Now().Format("2006-01-02 15:04:05")
 	logf("收到锁屏指令，已执行 LockWorkStation，来源=%s", r.RemoteAddr)
 	writeJSON(w, map[string]interface{}{"ok": true, "time": lastLock})
+}
+
+// powerHandler 处理关机 / 重启。响应先返回给手机，1.5 秒后再真正执行，
+// 这样手机端能在系统断电或断网前收到确认。
+func powerHandler(kind string) http.HandlerFunc {
+	label := "关机"
+	if kind == "reboot" {
+		label = "重启"
+	}
+	return func(w http.ResponseWriter, r *http.Request) {
+		setCORS(w)
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if err := preparePower(); err != nil {
+			logf("%s指令被拒绝（权限不足）: %v", label, err)
+			writeJSONStatus(w, http.StatusInternalServerError, map[string]interface{}{"ok": false, "error": "权限不足，请以管理员身份运行 LanLock 后再试"})
+			return
+		}
+		logf("收到%s指令，1.5 秒后执行，来源=%s", label, r.RemoteAddr)
+		writeJSON(w, map[string]interface{}{"ok": true, "action": kind, "time": time.Now().Format("2006-01-02 15:04:05")})
+		go func() {
+			time.Sleep(1500 * time.Millisecond)
+			if err := systemPower(kind); err != nil {
+				logf("%s执行失败: %v", label, err)
+				return
+			}
+			logf("%s已执行", label)
+		}()
+	}
 }
 
 func indexHandler(w http.ResponseWriter, r *http.Request) {

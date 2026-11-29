@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LanLock — 手机一点，锁定 Windows 电脑</title>
-<meta name="description" content="同一 Wi-Fi 下自动发现电脑，一键锁定 Windows 屏幕。单个 exe 双击即装，支持安卓 APP 与网页控制，局域网直连、不经过云端。">
-<meta property="og:title" content="LanLock — 手机一点，锁定 Windows 电脑">
-<meta property="og:description" content="局域网自动发现，一键锁屏。Windows 单 exe 双击即用，安卓 APP + 网页双端控制。">
+<title>LanLock — 手机一点，锁定 / 重启 / 关机 Windows 电脑</title>
+<meta name="description" content="同一 Wi-Fi 下自动发现电脑，一键锁定屏幕、重启或关机。单个 exe 双击即装，支持安卓 APP 与网页控制，局域网直连、不经过云端。">
+<meta property="og:title" content="LanLock — 手机一点，控制 Windows 电脑">
+<meta property="og:description" content="局域网自动发现，一键锁屏、重启、关机。Windows 单 exe 双击即用，安卓 APP + 网页双端控制。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://openclawzhangchong.github.io/zhangchong-lanlock/assets/app-home.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f8cff'/%3E%3Cpath d='M20 30v-6a12 12 0 0 1 24 0v6' stroke='white' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Crect x='16' y='29' width='32' height='23' rx='5' fill='white'/%3E%3Ccircle cx='32' cy='40' r='3.5' fill='%234f8cff'/%3E%3C/svg%3E">
@@ -287,12 +287,7 @@
 <header>
   <div class="wrap nav">
     <a class="brand" href="#top">
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="14" fill="#4f8cff"/>
-        <path d="M20 30v-6a12 12 0 0 1 24 0v6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
-        <rect x="16" y="29" width="32" height="23" rx="5" fill="#fff"/>
-        <circle cx="32" cy="40" r="3.5" fill="#4f8cff"/>
-      </svg>
+      <img src="assets/icon.png" alt="LanLock 图标" width="34" height="34" style="border-radius:9px;display:block">
       LanLock
     </a>
     <nav class="nav-links">
@@ -313,8 +308,8 @@
     <section class="hero">
       <div>
         <div class="eyebrow"><i></i> Windows 10 / 11 · 局域网直连</div>
-        <h1>手机一点，<br><span class="grad">电脑锁屏</span></h1>
-        <p class="lead">同一 Wi-Fi 下自动发现电脑，点一下按钮立刻锁定 Windows 屏幕。不经过云端，不需要账号，不留任何外网依赖。</p>
+        <h1>手机一点，<br><span class="grad">锁屏·重启·关机</span></h1>
+        <p class="lead">同一 Wi-Fi 下自动发现电脑，锁定屏幕、重启、关机都在一个页面里。不经过云端，不需要账号，不留任何外网依赖。</p>
         <div class="chips">
           <span class="chip">Windows 10/11 64 位</span>
           <span class="chip">Android 5.0+</span>
@@ -331,7 +326,7 @@
             下载安卓客户端
           </a>
         </div>
-        <div class="meta-line">最新版 <b>v1.2.0</b> · 服务端 2.1 MB · 客户端 23 KB · <a href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases" target="_blank" rel="noopener" style="color:#8fb8ff">全部版本</a></div>
+        <div class="meta-line">最新版 <b>v1.3.0</b> · 服务端 2.1 MB · 客户端 118 KB · <a href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases" target="_blank" rel="noopener" style="color:#8fb8ff">全部版本</a></div>
       </div>
 
       <div class="hero-visual">
@@ -358,8 +353,8 @@
         </div>
         <div class="feature reveal">
           <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none"/></svg></div>
-          <h3>一键锁屏</h3>
-          <p>调用 Windows 原生 <code>LockWorkStation</code>，效果等同按下 <b>Win + L</b>，立即锁屏，不关机、不睡眠。</p>
+          <h3>锁屏 · 重启 · 关机</h3>
+          <p>锁屏调用 Windows 原生 <code>LockWorkStation</code>，等效 <b>Win + L</b>；重启与关机调用 <code>ExitWindowsEx</code>，等效系统电源菜单，带二次确认。</p>
         </div>
         <div class="feature reveal">
           <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z"/></svg></div>
@@ -369,7 +364,7 @@
         <div class="feature reveal">
           <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="4" width="19" height="14" rx="2"/><line x1="2.5" y1="8" x2="21.5" y2="8"/><circle cx="5.5" cy="6" r=".8" fill="currentColor" stroke="none"/><circle cx="8" cy="6" r=".8" fill="currentColor" stroke="none"/><path d="M5 21h14"/></svg></div>
           <h3>网页版兜底</h3>
-          <p>手机不想装 APP？浏览器打开电脑地址就能用，同样自动扫描、一键锁定，还能添加到主屏幕。</p>
+          <p>手机不想装 APP？浏览器打开电脑地址就能用，同样自动扫描，锁定 / 重启 / 关机一个不少，还能添加到主屏幕。</p>
         </div>
         <div class="feature reveal">
           <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3 4.5 6v6c0 4.5 3.2 7.7 7.5 9 4.3-1.3 7.5-4.5 7.5-9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
@@ -390,7 +385,7 @@
       <div class="section-head reveal">
         <div class="kicker">Screenshots</div>
         <h2>界面长这样</h2>
-        <p>安卓 APP 与网页版同一套逻辑：自动扫描、卡片列表、红色锁定按钮。</p>
+        <p>安卓 APP 与网页版同一套逻辑：自动扫描、卡片列表，每台电脑一张卡，锁定 / 重启 / 关机三个按钮。</p>
       </div>
       <div class="shots">
         <div class="shot reveal">
@@ -398,8 +393,8 @@
           <div class="shot-cap"><b>安卓 APP · 自动发现</b><span>打开即扫描，同网段电脑一目了然</span></div>
         </div>
         <div class="shot reveal">
-          <div class="frame-phone"><img src="assets/app-lock.png" alt="安卓 APP 锁定成功提示"></div>
-          <div class="shot-cap"><b>安卓 APP · 一键锁定</b><span>点击后立即发送指令并提示结果</span></div>
+          <div class="frame-phone"><img src="assets/app-lock.png" alt="安卓 APP 关机二次确认与发送结果"></div>
+          <div class="shot-cap"><b>安卓 APP · 一键关机</b><span>重启、关机前会二次确认，防误触</span></div>
         </div>
         <div class="shot reveal">
           <div class="browser">
@@ -425,7 +420,7 @@
       <div class="steps">
         <div class="step reveal"><h3>电脑双击 exe</h3><p>自动完成 UAC 提权、防火墙放行、开机自启，并弹窗告诉你手机访问地址。</p></div>
         <div class="step reveal"><h3>手机连同一 Wi-Fi</h3><p>安装 APK 打开即自动扫描；或用浏览器打开弹窗里的地址。</p></div>
-        <div class="step reveal"><h3>点「锁定」</h3><p>电脑立即锁屏，和按下 Win + L 一样，不影响正在运行的程序。</p></div>
+        <div class="step reveal"><h3>点按钮</h3><p>「锁定」立即锁屏，等同 Win + L；「重启」「关机」确认后 2 秒执行，和系统电源菜单一样。</p></div>
       </div>
     </div>
   </section>
@@ -444,7 +439,7 @@
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.2 4.5v7H3v-6Zm0 13.9 7.2 1v-6.9H3v5.9Zm8.4 1.2L21.5 22V12.6h-10.1v7.9Zm0-15.2v7h10.1V2L11.4 3.4Z"/></svg>
               Windows 服务端
             </div>
-            <span class="ver">v1.2.0</span>
+            <span class="ver">v1.3.0</span>
           </div>
           <div class="dl-file">LanLock-Windows-x64.zip</div>
           <div class="dl-spec">Windows 10 / 11 · 64 位 · 2.1 MB · 解压后单个 exe</div>
@@ -461,15 +456,15 @@
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.3 5.2 6.2 3.3a.5.5 0 0 1 .9-.5l1.1 1.9A7.7 7.7 0 0 1 12 4c1.3 0 2.6.3 3.8.7l1.1-1.9a.5.5 0 0 1 .9.5l-1.1 1.9A6.2 6.2 0 0 1 20 10H4a6.2 6.2 0 0 1 3.3-4.8ZM8 7.6a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm8 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8ZM4 11h16v7.5A2.5 2.5 0 0 1 17.5 21h-11A2.5 2.5 0 0 1 4 18.5V11Zm-2 .5a1.2 1.2 0 0 1 1.2 1.2v5.1a1.2 1.2 0 0 1-2.4 0v-5.1A1.2 1.2 0 0 1 2 11.5Zm20 0a1.2 1.2 0 0 1 1.2 1.2v5.1a1.2 1.2 0 0 1-2.4 0v-5.1a1.2 1.2 0 0 1 1.2-1.2ZM8 21.5v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H8Zm10.4 0v1.3a1.2 1.2 0 0 1-2.4 0v-1.3h2.4Z"/></svg>
               安卓客户端
             </div>
-            <span class="ver">v1.1</span>
+            <span class="ver">v1.3</span>
           </div>
           <div class="dl-file">LanLock-Android-debug.apk</div>
-          <div class="dl-spec">Android 5.0+ · 23 KB · debug 签名，可直接安装</div>
+          <div class="dl-spec">Android 5.0+ · 118 KB · debug 签名，可直接安装</div>
           <a class="dl-btn" href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases/latest/download/LanLock-Android-debug.apk">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             下载客户端
           </a>
-          <div class="dl-note">安装时如提示「未知来源」，在系统设置里允许浏览器/文件管理器安装即可。</div>
+          <div class="dl-note">安装时如提示「未知来源」，在系统设置里允许浏览器/文件管理器安装即可。APP 右上角菜单可检查更新、复制服务端下载地址。</div>
         </div>
       </div>
       <div class="all-rel">需要旧版本或查看更新说明？<a href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases" target="_blank" rel="noopener">前往 GitHub Releases →</a></div>
@@ -498,7 +493,7 @@
           <ol>
             <li>手机连接与电脑<b>同一个 Wi-Fi</b></li>
             <li>安装 APK，打开后自动扫描局域网</li>
-            <li>在电脑卡片上点 <b>锁定</b>，屏幕立即锁定</li>
+            <li>在电脑卡片上点 <b>锁定</b>（立即锁屏），或点 <b>重启</b> / <b>关机</b>（确认后执行）</li>
             <li>没有安装 APP？浏览器打开电脑地址即可使用网页版</li>
             <li>建议把网页「添加到主屏幕」，下次一键打开</li>
           </ol>
@@ -506,7 +501,7 @@
       </div>
       <div class="notice">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
-        <div><b>安全提示：</b>当前版本未启用密码验证，同一局域网内任何设备都可以锁定电脑。请只在家庭、个人办公室等可信网络中使用；公司网络请先确认合规要求。</div>
+        <div><b>安全提示：</b>当前版本未启用密码验证，同一局域网内任何设备都可以锁定、重启或关闭电脑，重启/关机还会强制结束未保存的程序。请只在家庭、个人办公室等可信网络中使用；公司网络请先确认合规要求。</div>
       </div>
     </div>
   </section>
@@ -524,6 +519,15 @@
           <p>装了却扫不到，按顺序查：① 手机和电脑是否连同一个 Wi-Fi（不是访客网络）；② 路由器是否开启「AP 隔离 / 无线隔离」；③ 电脑网络类型是否为「公用」（v1.2.0 会自动改为专用）；④ 是否被 360 / 火绒 / 电脑管家拦截。v1.2.0 起网页和 APP 会自动识别并扫描最多 3 个网段，扫描结束会显示「检查了多少个地址、发现多少台」，便于判断是网段问题还是被防火墙挡住。</p>
         </details>
         <details>
+          <summary>点「重启」「关机」没反应？</summary>
+          <p>先看电脑端 <code>lanlock.log</code> 有没有「收到关机指令」「关机已执行」。若提示失败：① 电脑端 LanLock 要以管理员权限运行（双击 exe 时 UAC 点「是」）；② 组策略「删除关机」或安全软件会拦截电源操作；③ 笔记本合盖、快速启动也可能影响表现。</p>
+          <p>v1.3.0 起指令会先返回结果，1.5 秒后才真正执行，所以手机会先看到「已发送」，电脑随后关闭属正常现象。</p>
+        </details>
+        <details>
+          <summary>远程关机会帮忙保存文件吗？</summary>
+          <p>不会。效果等同系统电源菜单的关机，并强制结束未保存的程序，请先自行保存。确认后 1.5 秒内即执行，来不及在电脑上取消。</p>
+        </details>
+        <details>
           <summary>需要联网或注册账号吗？</summary>
           <p>不需要。手机与电脑通过局域网直接通信，没有云端中转、没有账号、没有遥测。只要路由器正常工作，即使宽带断网也能锁屏。</p>
         </details>
@@ -534,6 +538,11 @@
         <details>
           <summary>为什么锁屏没反应？</summary>
           <p>电脑必须处于「已登录的桌面」状态。锁屏等价于 Win + L，登录界面、休眠或关机状态下没有意义；远程桌面断开后需要回到本机会话。可查看 exe 同目录的 lanlock.log 是否有锁屏记录。</p>
+        </details>
+        <details>
+          <summary>APP 怎么更新？右上角菜单能做什么？</summary>
+          <p>点 APP 右上角「⋮」：① <b>检查更新</b>——读取 GitHub 最新 Release，有新版本会提示并可直接跳转下载；② <b>Windows 服务端下载地址</b> 与 <b>安卓客户端下载地址</b>——完整链接显示出来，可一键复制或直接打开；③ <b>打开官网</b>。</p>
+          <p>升级 APK 时直接覆盖安装即可，同一签名，扫描记录和设置不会丢。</p>
         </details>
         <details>
           <summary>为什么 APK 是 debug 版？</summary>
@@ -554,7 +563,7 @@
 
 <footer>
   <div class="wrap foot">
-    <div>© 2026 LanLock · 局域网锁屏工具 · 仅供个人可信网络使用</div>
+    <div>© 2026 LanLock · 局域网电脑控制工具 · 仅供个人可信网络使用</div>
     <div class="foot-links">
       <a href="https://github.com/openclawzhangchong/zhangchong-lanlock" target="_blank" rel="noopener">源码</a>
       <a href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases" target="_blank" rel="noopener">Releases</a>
