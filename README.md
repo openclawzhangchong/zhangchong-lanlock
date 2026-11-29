@@ -7,8 +7,8 @@
 - 安卓 APP 自动发现局域网可控电脑（UDP 发现 + HTTP 网段扫描双保险）
 - 手机网页版控制端（无需安装 APP，电脑服务端直接托管）
 - 一键锁屏（调用 Windows `LockWorkStation`，等效 `Win + L`）
-- Windows 服务端单文件 exe，64 位，无需 Python/运行时环境
-- 开机自启 / 防火墙一键配置脚本
+- Windows 端单个 exe，双击一次自动完成防火墙放行 + 开机自启 + 启动服务
+- 64 位，无需 Python/运行时环境，无安装向导
 
 > 安全提示：当前版本**无密码验证**，同一局域网内任何设备都可以锁屏，请只在可信网络中使用。
 
@@ -16,17 +16,19 @@
 
 | 目录 | 说明 |
 |---|---|
-| `windows/` | Windows 服务端源码（Go）、编译好的 exe、开机自启/防火墙脚本、网页控制端 |
+| `windows/` | Windows 服务端源码（Go）、一键 exe、卸载脚本、网页控制端 |
 | `android/` | 安卓 APP 源码（Java + Gradle），可编译出 debug APK |
 
 ## 快速开始
 
 ### 电脑端
 
-1. 从 [Releases](https://github.com/openclawzhangchong/lanlock/releases) 下载 `LanLock-Windows-x64.zip` 并解压到电脑（建议 `C:\LanLock`）
-2. 双击 `放行防火墙.bat`（弹 UAC 点「是」）
-3. 双击 `设置开机自启.bat`
-4. 打开 `lanlock.log` 查看手机访问地址，如 `http://192.168.1.23:51780`
+1. 从 [Releases](https://github.com/openclawzhangchong/lanlock/releases) 下载 `LanLock-Windows-x64.zip`，解压到固定目录（如 `C:\LanLock`）
+2. **双击 `LanLock.exe`**，UAC 弹窗点「是」
+3. 弹窗会显示手机访问地址（如 `http://192.168.1.23:51780`），点确定即可
+4. 防火墙、开机自启已自动配置完成，之后每次登录 Windows 都会后台启动
+
+卸载：双击 `卸载.bat`。
 
 ### 手机端
 
@@ -39,8 +41,7 @@ Windows 服务端（需要 Go）：
 
 ```bash
 cd windows
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o LanLock.exe .
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-H windowsgui" -o LanLock-Silent.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o LanLock.exe .
 ```
 
 安卓 APP（需要 Android SDK 34 + JDK 17+）：

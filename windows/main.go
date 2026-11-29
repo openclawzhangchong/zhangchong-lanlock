@@ -18,13 +18,15 @@ import (
 //go:embed web/index.html
 var webFS embed.FS
 
-const version = "1.0.0"
+const version = "1.1.0"
 
 var (
 	httpPort int = 51780
 	udpPort  int = 51777
 	lastLock string
 	mu       sync.Mutex
+	logOnce  sync.Once
+	logFile  string
 )
 
 func init() {
@@ -36,18 +38,168 @@ func init() {
 	}
 }
 
+func main() {
+	mode := "install"
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "--run":
+			mode = "run"
+		case "--install":
+			mode = "install"
+		case "--uninstall":
+			mode = "uninstall"
+		}
+	}
+
+	switch mode {
+	case "run":
+		if !acquireServiceMutex() {
+			return
+		}
+		startServer(false)
+	case "uninstall":
+		if !isElevated() {
+			_ = elevate("--uninstall")
+			return
+		}
+		doUninstall()
+	default:
+		if serviceRunning() {
+			showMessage("LanLock 已在运行", "服务已经在后台运行。\n\n手机访问地址：\n"+accessURLs()+"\n\n如需重新配置，请先在任务管理器中结束 LanLock.exe 再双击本程序。")
+			return
+		}
+		if !isElevated() {
+			if err := elevate("--install"); err != nil {
+				showMessage("需要管理员权限", "放行防火墙和设置开机自启需要管理员权限。\n\n请在弹出的“用户账户控制”窗口点击“是”。\n\n错误信息："+err.Error())
+			}
+			return
+		}
+		doInstall()
+	}
+}
+
+func doInstall() {
+	logf("开始一键配置 v%s", version)
+
+	if err := configureFirewall(); err != nil {
+		logf("防火墙配置失败: %v", err)
+		showMessage("防火墙配置失败", "无法自动放行防火墙，手机将无法连接。\n\n"+err.Error()+"\n\n请尝试右键“以管理员身份运行”。")
+		return
+	}
+	logf("防火墙已放行：TCP %d / UDP %d（仅局域网）", httpPort, udpPort)
+
+	if err := setAutostart(); err != nil {
+		logf("开机自启设置失败: %v", err)
+		showMessage("开机自启设置失败", "防火墙已配置成功，但写入开机启动项失败。\n\n"+err.Error())
+	} else {
+		logf("已设置开机自动启动")
+	}
+
+	if !acquireServiceMutex() {
+		showMessage("LanLock 已在运行", "检测到服务已经在后台运行。\n\n手机访问地址：\n"+accessURLs())
+		return
+	}
+
+	showMessage("LanLock 安装完成", "已自动完成：\n"+
+		"• 放行防火墙（仅局域网）\n"+
+		"• 设置开机自动启动\n\n"+
+		"手机访问地址：\n"+accessURLs()+"\n\n"+
+		"服务已在后台运行，之后每次登录 Windows 都会自动启动。\n"+
+		"卸载请运行 卸载.bat，或执行：LanLock.exe --uninstall")
+
+	startServer(false)
+}
+
+func doUninstall() {
+	logf("开始卸载配置")
+	removeFirewall()
+	removeAutostart()
+	logf("已删除防火墙规则和开机自启")
+	showMessage("LanLock 已卸载", "已删除防火墙规则和开机自启项。\n\n如果服务仍在运行，请在任务管理器中结束 LanLock.exe。")
+}
+
+func startServer(showReady bool) {
+	ips := localIPs()
+	logf("局域网锁屏服务 v%s 启动，本机名称：%s", version, hostname())
+	for _, ip := range ips {
+		logf("手机访问地址: http://%s:%d", ip, httpPort)
+	}
+	if len(ips) == 0 {
+		logf("警告: 未检测到局域网 IPv4 地址")
+	}
+
+	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", httpPort))
+	if err != nil {
+		logf("HTTP 端口监听失败: %v", err)
+		showMessage("LanLock 启动失败", fmt.Sprintf("端口 %d 被占用，可能旧版本仍在运行。\n\n请在任务管理器中结束 LanLock-Silent.exe / LanLock.exe 后重试。\n\n错误：%v", httpPort, err))
+		return
+	}
+
+	go startUDP()
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", indexHandler)
+	mux.HandleFunc("/api/info", infoHandler)
+	mux.HandleFunc("/api/lock", lockHandler)
+	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
+
+	srv := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	logf("HTTP 服务已启动，端口 %d，等待手机控制...", httpPort)
+	if showReady {
+		showMessage("LanLock 已启动", "手机访问地址：\n"+accessURLs())
+	}
+
+	if err := srv.Serve(ln); err != nil {
+		logf("HTTP 服务异常退出: %v", err)
+	}
+}
+
 func logf(format string, args ...interface{}) {
 	line := fmt.Sprintf("[%s] %s\n", time.Now().Format("2006-01-02 15:04:05"), fmt.Sprintf(format, args...))
 	fmt.Print(line)
+
+	logOnce.Do(func() {
+		name := "lanlock.log"
+		if exe, err := os.Executable(); err == nil {
+			p := filepath.Join(filepath.Dir(exe), name)
+			if f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644); err == nil {
+				_ = f.Close()
+				logFile = p
+				return
+			}
+		}
+		dir := filepath.Join(os.Getenv("LOCALAPPDATA"), "LanLock")
+		_ = os.MkdirAll(dir, 0755)
+		logFile = filepath.Join(dir, name)
+	})
+
+	if logFile == "" {
+		return
+	}
 	mu.Lock()
 	defer mu.Unlock()
-	if exe, err := os.Executable(); err == nil {
-		p := filepath.Join(filepath.Dir(exe), "lanlock.log")
-		if f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644); err == nil {
-			_, _ = f.WriteString(line)
-			_ = f.Close()
-		}
+	if f, err := os.OpenFile(logFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644); err == nil {
+		_, _ = f.WriteString(line)
+		_ = f.Close()
 	}
+}
+
+func accessURLs() string {
+	ips := localIPs()
+	if len(ips) == 0 {
+		return "未检测到局域网 IP，请检查网络连接"
+	}
+	var b strings.Builder
+	for i, ip := range ips {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		fmt.Fprintf(&b, "http://%s:%d", ip, httpPort)
+	}
+	return b.String()
 }
 
 func localIPs() []string {
@@ -77,12 +229,11 @@ func localIPs() []string {
 			}
 			v4 := ip.To4()
 			if v4 == nil || v4[0] == 169 && v4[1] == 254 {
-				continue // 跳过自动私有地址（链路本地）
+				continue
 			}
 			out = append(out, v4.String())
 		}
 	}
-	// 优先展示家用/办公网地址，虚拟网卡地址靠后
 	priority := func(s string) int {
 		if strings.HasPrefix(s, "192.168.") || strings.HasPrefix(s, "10.") {
 			return 0
@@ -175,8 +326,7 @@ func startUDP() {
 		if err != nil || n == 0 {
 			continue
 		}
-		msg := string(buf[:n])
-		if !strings.Contains(strings.ToUpper(msg), "LANLOCK_DISCOVER") {
+		if !strings.Contains(strings.ToUpper(string(buf[:n])), "LANLOCK_DISCOVER") {
 			continue
 		}
 		ips := localIPs()
@@ -195,36 +345,5 @@ func startUDP() {
 		b, _ := json.Marshal(resp)
 		_, _ = conn.WriteToUDP(b, remote)
 		logf("响应发现请求: %s", remote.IP.String())
-	}
-}
-
-func main() {
-	logf("局域网锁屏服务 v%s 启动中...", version)
-	ips := localIPs()
-	logf("本机名称: %s", hostname())
-	for _, ip := range ips {
-		logf("手机访问地址: http://%s:%d", ip, httpPort)
-	}
-	if len(ips) == 0 {
-		logf("警告: 未检测到局域网 IPv4 地址，请检查网络连接")
-	}
-
-	go startUDP()
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("/", indexHandler)
-	mux.HandleFunc("/api/info", infoHandler)
-	mux.HandleFunc("/api/lock", lockHandler)
-	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
-
-	srv := &http.Server{
-		Addr:              fmt.Sprintf(":%d", httpPort),
-		Handler:           mux,
-		ReadHeaderTimeout: 5 * time.Second,
-	}
-	logf("HTTP 服务已启动，端口 %d，等待手机控制...", httpPort)
-	if err := srv.ListenAndServe(); err != nil {
-		logf("HTTP 服务异常退出: %v", err)
-		time.Sleep(5 * time.Second)
 	}
 }
