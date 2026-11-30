@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="张翀">
 <title>LanLock — 手机一点，锁屏 / 重启 / 关机 / 屏蔽视频 Windows 电脑</title>
 <meta name="description" content="同一 Wi-Fi 下自动发现电脑，一键锁定屏幕、重启或关机。单个 exe 双击即装，支持安卓 APP 与网页控制，局域网直连、不经过云端。">
 <meta property="og:title" content="LanLock — 手机一点，控制 Windows 电脑">
@@ -76,6 +77,15 @@
   h1 .grad {
     background: linear-gradient(100deg, #6ea8ff 10%, #a8c8ff 45%, #ff8a96 95%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .author-big {
+    margin-top: 22px; font-size: clamp(30px, 4.2vw, 52px); font-weight: 900; letter-spacing: 3px; line-height: 1.15;
+    color: #ffe2a3; text-shadow: 0 0 28px rgba(255,198,88,.35);
+  }
+  .author-big span {
+    background: linear-gradient(100deg, #ffd66b 5%, #ffb347 55%, #ff8a96 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    font-size: 1.25em; letter-spacing: 6px;
   }
   .lead { margin-top: 20px; color: var(--muted); font-size: 16px; line-height: 1.85; max-width: 480px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
@@ -309,6 +319,7 @@
       <div>
         <div class="eyebrow"><i></i> Windows 10 / 11 · 局域网直连</div>
         <h1>手机一点，<br><span class="grad">电脑全听你的</span></h1>
+        <div class="author-big">作者：<span>张翀</span></div>
         <p class="lead">同一 Wi-Fi 下自动发现电脑，锁屏、重启、关机、关浏览器、屏蔽视频网站，五个按钮都在一个页面里。不经过云端，不需要账号。</p>
         <div class="chips">
           <span class="chip">Windows 10/11 64 位</span>
@@ -594,7 +605,7 @@
 
 <footer>
   <div class="wrap foot">
-    <div>© 2026 LanLock · 局域网电脑控制工具 · 仅供个人可信网络使用</div>
+    <div>© 2026 LanLock · 作者 <b style="color:#ffd66b;font-size:16px;letter-spacing:1px">张翀</b> · 局域网电脑控制工具 · 仅供个人可信网络使用</div>
     <div class="foot-links">
       <a href="https://github.com/openclawzhangchong/zhangchong-lanlock" target="_blank" rel="noopener">源码</a>
       <a href="https://github.com/openclawzhangchong/zhangchong-lanlock/releases" target="_blank" rel="noopener">Releases</a>
